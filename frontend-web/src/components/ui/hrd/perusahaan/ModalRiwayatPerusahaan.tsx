@@ -35,6 +35,14 @@ const LABEL: Record<string, string> = {
   kode_pos: "Kode pos",
   status: "Status",
   tgl_tutup: "Tanggal tutup",
+  nama_provinsi: "Provinsi",
+  nama_kota: "Kabupaten/kota",
+  nama_kecamatan: "Kecamatan",
+  nama_desa: "Desa/kelurahan",
+  nib: "NIB",
+  kbli: "KBLI",
+  no_sk_kemenkumham: "No. SK Kemenkumham",
+  status_pkp: "Status PKP",
 };
 
 const tampil = (v: unknown): string =>
@@ -83,8 +91,17 @@ export default function ModalRiwayatPerusahaan({ item, onClose }: Props) {
         <div className="space-y-3">
           {rows.map((r, i) => {
             const awal = r.jenis_kode === "DIBUAT";
+            const punyaNama = "nama_provinsi" in (r.nilai_baru ?? {});
+            const sembunyi = punyaNama
+              ? [
+                  "kd_provinsi",
+                  "kd_kabupaten_kota",
+                  "kd_kecamatan",
+                  "kd_village",
+                ]
+              : [];
             const kunci = Object.keys(r.nilai_baru ?? {}).filter(
-              (k) => k in LABEL,
+              (k) => k in LABEL && !sembunyi.includes(k),
             );
 
             return (

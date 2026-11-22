@@ -33,6 +33,17 @@ export type Perusahaan = {
     kd_perusahaan: string;
     nama_badan_hukum: string | null;
   } | null;
+  nib: string | null;
+  kbli: string | null;
+  no_sk_kemenkumham: string | null;
+  status_pkp: "YA" | "TIDAK" | null;
+  nitku: string | null;
+  kode_bpjs_tk: string | null;
+  kode_bpjs_kesehatan: string | null;
+  zona_waktu: string;
+  website: string | null;
+  nama_penanggung_jawab: string | null;
+  jabatan_penanggung_jawab: string | null;
 };
 
 export type OpsiTipe = {
@@ -65,6 +76,17 @@ export type PerusahaanInput = {
   telepon: string;
   email: string;
   tgl_berdiri: string;
+  nib: string;
+  kbli: string;
+  no_sk_kemenkumham: string;
+  status_pkp: string;
+  nitku: string;
+  kode_bpjs_tk: string;
+  kode_bpjs_kesehatan: string;
+  zona_waktu: string;
+  website: string;
+  nama_penanggung_jawab: string;
+  jabatan_penanggung_jawab: string;
 };
 
 export type PerusahaanUbahExtra = {

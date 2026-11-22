@@ -32,7 +32,7 @@ class TipePerusahaanService
     public function buat(array $d, $actor): array
     {
         return $this->transaksi('buatTipePerusahaan', function () use ($d, $actor) {
-            $nama = trim(strip_tags($d['nama']));
+            $nama = mb_strtoupper(trim(strip_tags($d['nama'])), 'UTF-8');
 
             $this->pastikan(
                 !MasterTipePerusahaan::whereRaw('LOWER(nama) = ?', [mb_strtolower($nama)])->exists(),
@@ -58,7 +58,7 @@ class TipePerusahaanService
             $tipe = MasterTipePerusahaan::where('kd_tipe_perusahaan', $kd)->lockForUpdate()->first();
             $this->pastikan($tipe, 'Tipe tidak ditemukan', 404);
 
-            $nama = trim(strip_tags($d['nama']));
+            $nama = mb_strtoupper(trim(strip_tags($d['nama'])), 'UTF-8');
 
             $this->pastikan(
                 !MasterTipePerusahaan::whereRaw('LOWER(nama) = ?', [mb_strtolower($nama)])

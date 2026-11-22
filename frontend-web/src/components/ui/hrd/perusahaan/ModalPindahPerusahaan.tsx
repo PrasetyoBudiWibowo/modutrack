@@ -11,6 +11,9 @@ import {
 import { descendantIds, flattenTree } from "@/src/lib/perusahaanTree";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { todayLocal } from "@/src/lib/format";
+import SearchSelect, {
+  toOptions,
+} from "@/src/components/ui/common/SearchSelect";
 
 interface Props {
   item: Perusahaan;
@@ -119,24 +122,20 @@ export default function ModalPindahPerusahaan({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             Induk baru <span className="text-red-500">*</span>
           </label>
-          <select
+          <SearchSelect
+            id="induk-baru"
+            options={pilihan.map((n) => ({
+              value: n.item.kd_perusahaan,
+              label: `${"\u00A0\u00A0".repeat(n.level * 2)}${n.level > 0 ? "└ " : ""}${n.item.nama} [${n.item.kode_cabang}]`,
+            }))}
             value={kdInduk}
-            onChange={(e) => {
-              setKdInduk(e.target.value);
+            onChange={(v) => {
+              setKdInduk(v);
               setError("");
             }}
-            className={`w-full rounded-lg border bg-white px-3 py-2 transition focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-              error ? "border-red-500" : "border-gray-300"
-            }`}>
-            <option value="">-- Pilih induk --</option>
-            {pilihan.map((n) => (
-              <option key={n.item.kd_perusahaan} value={n.item.kd_perusahaan}>
-                {"\u00A0\u00A0".repeat(n.level * 2)}
-                {n.level > 0 ? "└ " : ""}
-                {n.item.nama} [{n.item.kode_cabang}]
-              </option>
-            ))}
-          </select>
+            invalid={!!error}
+            placeholder="-- Pilih induk --"
+          />
           {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
         </div>
 

@@ -12,19 +12,30 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+
 class PerusahaanService
 {
     use GeneratesAuditData, RunsInTransaction;
 
     private const WILAYAH = [
-        'provinsi'  => ['table' => 'tbl_master_provinsi',       'key' => 'id_provinsi',       'nama' => 'nama_provinsi',       'parent' => null],
-        'kota'      => ['table' => 'tbl_master_kabupaten_kota', 'key' => 'id_kabupaten_kota', 'nama' => 'nama_kabupaten_kota', 'parent' => 'province_id'],
-        'kecamatan' => ['table' => 'tbl_master_kecamatan',      'key' => 'id_kecamatan',      'nama' => 'nama_kecamatan',      'parent' => 'regency_id'],
-        'desa'      => ['table' => 'tbl_master_village',        'key' => 'id_village',        'nama' => 'nama_village',        'parent' => 'district_id'],
+        'provinsi'  => ['table' => 'tbl_master_provinsi',       'key' => 'kd_provinsi',       'nama' => 'nama_provinsi',       'parent' => null],
+        'kota'      => ['table' => 'tbl_master_kabupaten_kota', 'key' => 'kd_kabupaten_kota', 'nama' => 'nama_kabupaten_kota', 'parent' => 'kd_provinsi'],
+        'kecamatan' => ['table' => 'tbl_master_kecamatan',      'key' => 'kd_kecamatan',      'nama' => 'nama_kecamatan',      'parent' => 'kd_kabupaten_kota'],
+        'desa'      => ['table' => 'tbl_master_village',        'key' => 'kd_village',        'nama' => 'nama_village',        'parent' => 'kd_kecamatan'],
     ];
 
-    private const FIELD_LEGAL  = ['badan_hukum_sendiri', 'nama_badan_hukum', 'npwp', 'no_akta'];
+    private const FIELD_LEGAL = [
+        'badan_hukum_sendiri',
+        'nama_badan_hukum',
+        'npwp',
+        'no_akta',
+        'nib',
+        'kbli',
+        'no_sk_kemenkumham',
+        'status_pkp',
+    ];
     private const FIELD_ALAMAT = ['kd_provinsi', 'kd_kabupaten_kota', 'kd_kecamatan', 'mode_desa', 'kd_village', 'nama_desa_manual', 'alamat_rinci', 'kode_pos'];
+    private const KUNCI_POHON = 7770101;
 
     private const PESAN_UNIK = [
         'master_perusahaan_satu_akar'          => 'Grup utama sudah ada',
@@ -54,7 +65,14 @@ class PerusahaanService
             'telepon',
             'email',
             'kode_pos',
-            'alasan'
+            'alasan',
+            'no_sk_kemenkumham',
+            'nitku',
+            'kode_bpjs_tk',
+            'kode_bpjs_kesehatan',
+            'website',
+            'nama_penanggung_jawab',
+            'jabatan_penanggung_jawab'
         ];
 
         foreach ($teks as $f) {
@@ -89,11 +107,28 @@ class PerusahaanService
         $this->pastikan(in_array(strlen($npwp), [15, 16], true), 'NPWP harus 15 atau 16 digit');
         $this->pastikan(!empty($d['nama_badan_hukum']), 'Nama badan hukum wajib diisi');
 
+        if ($sendiri !== 'YA') {
+            return [
+                'badan_hukum_sendiri' => 'TIDAK',
+                'nama_badan_hukum' => null,
+                'npwp' => null,
+                'no_akta' => null,
+                'nib' => null,
+                'kbli' => null,
+                'no_sk_kemenkumham' => null,
+                'status_pkp' => null,
+            ];
+        }
+
         return [
             'badan_hukum_sendiri' => 'YA',
             'nama_badan_hukum'    => $d['nama_badan_hukum'],
             'npwp'                => $npwp,
             'no_akta'             => $d['no_akta'] ?? null,
+            'nib'                 => $this->angka($d['nib'] ?? null, 13, 'NIB harus 13 digit'),
+            'kbli'                => $this->angka($d['kbli'] ?? null, 5, 'KBLI harus 5 digit'),
+            'no_sk_kemenkumham'   => $d['no_sk_kemenkumham'] ?? null,
+            'status_pkp'          => in_array($d['status_pkp'] ?? null, ['YA', 'TIDAK'], true) ? $d['status_pkp'] : null,
         ];
     }
 
@@ -181,6 +216,28 @@ class PerusahaanService
         ));
     }
 
+    private function namaWilayah(array $a): array
+    {
+        $ambil = function (string $level, ?string $id) {
+            if (!$id) {
+                return null;
+            }
+
+            $cfg = self::WILAYAH[$level];
+
+            return DB::table($cfg['table'])->where($cfg['key'], $id)->value($cfg['nama']);
+        };
+
+        return [
+            'nama_provinsi'  => $ambil('provinsi', $a['kd_provinsi'] ?? null),
+            'nama_kota'      => $ambil('kota', $a['kd_kabupaten_kota'] ?? null),
+            'nama_kecamatan' => $ambil('kecamatan', $a['kd_kecamatan'] ?? null),
+            'nama_desa'      => ($a['mode_desa'] ?? null) === 'MANUAL'
+                ? ($a['nama_desa_manual'] ?? null)
+                : $ambil('desa', $a['kd_village'] ?? null),
+        ];
+    }
+
     private function selisih(array $lama, array $baru, array $kolom): ?array
     {
         $a = [];
@@ -220,6 +277,36 @@ class PerusahaanService
             'tgl_berlaku'           => $tglBerlaku,
             'alasan'                => $alasan,
         ] + $this->auditFieldsBaru($actor->user_name) + $this->deviceFields());
+    }
+
+    private function angka(?string $nilai, int $panjang, string $pesan): ?string
+    {
+        $digit = preg_replace('/\D/', '', (string) $nilai);
+
+        if ($digit === '') {
+            return null;
+        }
+
+        $this->pastikan(strlen($digit) === $panjang, $pesan);
+
+        return $digit;
+    }
+
+    private function olahUmum(array $d): array
+    {
+        $zona = $d['zona_waktu'] ?? 'WIB';
+
+        $this->pastikan(in_array($zona, ['WIB', 'WITA', 'WIT'], true), 'Zona waktu tidak valid');
+
+        return [
+            'nitku'                    => $this->angka($d['nitku'] ?? null, 22, 'NITKU harus 22 digit'),
+            'kode_bpjs_tk'             => $d['kode_bpjs_tk'] ?? null,
+            'kode_bpjs_kesehatan'      => $d['kode_bpjs_kesehatan'] ?? null,
+            'zona_waktu'               => $zona,
+            'website'                  => $d['website'] ?? null,
+            'nama_penanggung_jawab'    => $d['nama_penanggung_jawab'] ?? null,
+            'jabatan_penanggung_jawab' => $d['jabatan_penanggung_jawab'] ?? null,
+        ];
     }
 
 
@@ -268,6 +355,17 @@ class PerusahaanService
             'tgl_berdiri',
             'tgl_tutup',
             'status',
+            'nib',
+            'kbli',
+            'no_sk_kemenkumham',
+            'status_pkp',
+            'nitku',
+            'kode_bpjs_tk',
+            'kode_bpjs_kesehatan',
+            'zona_waktu',
+            'website',
+            'nama_penanggung_jawab',
+            'jabatan_penanggung_jawab',
         ]) + [
             'nama_tipe'        => $p->tipe?->nama,
             'nama_kota'        => $namaKota[$p->kd_kabupaten_kota] ?? null,
@@ -363,11 +461,11 @@ class PerusahaanService
                 'email'       => $d['email'] ?? null,
                 'tgl_berdiri' => $d['tgl_berdiri'] ?? null,
                 'status'      => 'AKTIF',
-            ] + $this->auditFieldsBaru($actor->user_name) + $this->deviceFields();
+            ] + $this->olahUmum($d) + $this->auditFieldsBaru($actor->user_name) + $this->deviceFields();
 
             MasterPerusahaan::create($data);
 
-            $this->catat($kd, 'DIBUAT', null, $this->snapshot($data), now()->toDateString(), null, $actor);
+            $this->catat($kd, 'DIBUAT', null, $this->snapshot($data) + $this->namaWilayah($data), now()->toDateString(), null, $actor);
 
             return [
                 'message' => $jadiAkar ? 'Grup utama berhasil dibuat' : 'Cabang berhasil dibuat',
@@ -426,7 +524,7 @@ class PerusahaanService
                 'telepon'     => $d['telepon'] ?? null,
                 'email'       => $d['email'] ?? null,
                 'tgl_berdiri' => $tglBerdiri,
-            ];
+            ] + $this->olahUmum($d);
 
             $perubahan = array_filter([
                 'GANTI_NAMA'       => $this->selisih($lama, $baru, ['nama']),
@@ -439,6 +537,15 @@ class PerusahaanService
                 $perubahan['UBAH_TIPE'] = [
                     ['kd_tipe_perusahaan' => $p->kd_tipe_perusahaan, 'nama_tipe' => $tipeLama?->nama],
                     ['kd_tipe_perusahaan' => $kdTipeBaru, 'nama_tipe' => $tipe->nama],
+                ];
+            }
+
+            if (isset($perubahan['UBAH_ALAMAT'])) {
+                [$a, $b] = $perubahan['UBAH_ALAMAT'];
+
+                $perubahan['UBAH_ALAMAT'] = [
+                    $a + $this->namaWilayah($lama),
+                    $b + $this->namaWilayah($alamat),
                 ];
             }
 
@@ -461,6 +568,7 @@ class PerusahaanService
     public function pindah(string $kd, array $d, $actor): array
     {
         return $this->transaksi('pindahPerusahaan', function () use ($kd, $d, $actor) {
+            DB::select('SELECT pg_advisory_xact_lock(?)', [self::KUNCI_POHON]);
             $d = $this->bersihkan($d);
 
             $p = MasterPerusahaan::where('kd_perusahaan', $kd)->lockForUpdate()->first();
@@ -583,7 +691,6 @@ class PerusahaanService
                 MasterPerusahaan::where('kd_perusahaan', $id)->delete();
             }
 
-            // Riwayatnya ikut terhapus, jadi jejaknya disimpan di log aplikasi
             Log::warning('Perusahaan dihapus', [
                 'oleh' => $actor->user_name,
                 'kd' => $kd,

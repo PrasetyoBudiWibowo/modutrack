@@ -38,11 +38,23 @@ trait RunsInTransaction
 
             Log::error("$label gagal: " . $e->getMessage());
 
-            return ['status' => false, 'code' => 500, 'message' => 'Terjadi kesalahan saat menyimpan data'];
+            return [
+                'status'  => false,
+                'code'    => 500,
+                'message' => config('app.debug')
+                    ? "Terjadi kesalahan: " . $e->getMessage()
+                    : 'Terjadi kesalahan saat memproses data',
+            ];
         } catch (\Throwable $e) {
             Log::error("$label gagal: " . $e->getMessage());
 
-            return ['status' => false, 'code' => 500, 'message' => 'Terjadi kesalahan saat memproses data'];
+            return [
+                'status'  => false,
+                'code'    => 500,
+                'message' => config('app.debug')
+                    ? "Terjadi kesalahan: " . $e->getMessage()
+                    : 'Terjadi kesalahan saat memproses data',
+            ];
         }
     }
 }

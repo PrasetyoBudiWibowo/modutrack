@@ -10,7 +10,7 @@ class EnsureMenuPermission
 {
     private const IZIN = ['lihat', 'insert', 'edit', 'hapus', 'export'];
 
-    public function handle(Request $request, Closure $next, string $halaman, string $izin)
+    public function handle(Request $request, Closure $next, string $halaman, string $izin, string $module)
     {
         $user = $request->user();
 
@@ -22,7 +22,11 @@ class EnsureMenuPermission
             return $next($request);
         }
 
-        if (!in_array($izin, self::IZIN, true) || !preg_match('/^[a-z0-9-]+$/', $halaman)) {
+        if (
+            !in_array($izin, self::IZIN, true)
+            || !preg_match('/^[a-z0-9-]+$/', $halaman)
+            || !preg_match('/^[a-z0-9-]+$/', $module)
+        ) {
             return response()->json(['status' => false, 'message' => 'Konfigurasi izin tidak valid'], 500);
         }
 
@@ -39,7 +43,8 @@ class EnsureMenuPermission
             ->where('hm.bisa_' . $izin, 'YA')
             ->where('m.status_akses', 'AKTIF')
             ->where('md.status_module', 'AKTIF')
-            ->whereRaw('m.url_menu ~ ?', ['^/dashboard/[^/]+/' . $halaman . '$'])
+            ->where('md.url_module', '/dashboard/' . $module)
+            ->where('m.url_menu', '/dashboard/' . $module . '/' . $halaman)
             ->exists();
 
         if (!$ada) {

@@ -1,5 +1,4 @@
 import { ReactNode } from "react";
-import type { WilayahOpsi } from "@/service/hrd/perusahaanService";
 
 export function FormSection({
   title,
@@ -44,26 +43,5 @@ export function ChoiceButton({
       <p className="text-sm font-medium text-gray-800">{title}</p>
       <p className="text-xs text-gray-500">{desc}</p>
     </button>
-  );
-}
-
-export function WilayahOptions({
-  data,
-  kosongLabel,
-}: {
-  data: WilayahOpsi[] | null;
-  kosongLabel: string;
-}) {
-  if (data === null) return <option value="">Memuat...</option>;
-
-  return (
-    <>
-      <option value="">{kosongLabel}</option>
-      {data.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.nama}
-        </option>
-      ))}
-    </>
   );
 }

@@ -8,7 +8,6 @@ import ModalShell from "@/src/components/ui/common/ModalShell";
 import {
   ChoiceButton,
   FormSection,
-  WilayahOptions,
 } from "@/src/components/ui/common/FormParts";
 import { useWilayahOpsi } from "@/src/components/ui/hrd/perusahaan/useWilayahOpsi";
 import {
@@ -19,6 +18,9 @@ import {
 } from "@/service/hrd/perusahaanService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { todayLocal } from "@/src/lib/format";
+import SearchSelect, {
+  toOptions,
+} from "@/src/components/ui/common/SearchSelect";
 
 interface Props {
   item: Perusahaan;
@@ -48,6 +50,17 @@ const dariItem = (p: Perusahaan): PerusahaanInput => ({
   telepon: p.telepon ?? "",
   email: p.email ?? "",
   tgl_berdiri: p.tgl_berdiri ?? "",
+  nib: p.nib ?? "",
+  kbli: p.kbli ?? "",
+  no_sk_kemenkumham: p.no_sk_kemenkumham ?? "",
+  status_pkp: p.status_pkp ?? "",
+  nitku: p.nitku ?? "",
+  kode_bpjs_tk: p.kode_bpjs_tk ?? "",
+  kode_bpjs_kesehatan: p.kode_bpjs_kesehatan ?? "",
+  zona_waktu: p.zona_waktu ?? "WIB",
+  website: p.website ?? "",
+  nama_penanggung_jawab: p.nama_penanggung_jawab ?? "",
+  jabatan_penanggung_jawab: p.jabatan_penanggung_jawab ?? "",
 });
 
 export default function ModalEditPerusahaan({
@@ -233,6 +246,20 @@ export default function ModalEditPerusahaan({
     if (input.telepon && !/^[0-9+\-\s()]{6,30}$/.test(input.telepon))
       e.telepon = "Format telepon tidak valid";
 
+    if (badanHukum) {
+      if (input.nib && input.nib.replace(/\D/g, "").length !== 13)
+        e.nib = "NIB harus 13 digit";
+      if (input.kbli && !/^\d{5}$/.test(input.kbli))
+        e.kbli = "KBLI harus 5 digit";
+    }
+
+    if (input.nitku && input.nitku.replace(/\D/g, "").length !== 22)
+      e.nitku = "NITKU harus 22 digit";
+
+    if (input.website && !/^https?:\/\/\S+\.\S+$/.test(input.website)) {
+      e.website = "Awali dengan http:// atau https://";
+    }
+
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -351,7 +378,9 @@ export default function ModalEditPerusahaan({
                 value={input.kode_cabang}
                 maxLength={30}
                 autoFocus
-                onChange={(e) => set("kode_cabang", e.target.value)}
+                onChange={(e) =>
+                  set("kode_cabang", e.target.value.toUpperCase())
+                }
                 className={inputClass("kode_cabang")}
               />
               {err("kode_cabang")}
@@ -365,7 +394,7 @@ export default function ModalEditPerusahaan({
                 type="text"
                 value={input.singkatan}
                 maxLength={30}
-                onChange={(e) => set("singkatan", e.target.value)}
+                onChange={(e) => set("singkatan", e.target.value.toUpperCase())}
                 className={inputClass("singkatan")}
               />
               {err("singkatan")}
@@ -379,7 +408,7 @@ export default function ModalEditPerusahaan({
                 type="text"
                 value={input.nama}
                 maxLength={150}
-                onChange={(e) => set("nama", e.target.value)}
+                onChange={(e) => set("nama", e.target.value.toUpperCase())}
                 className={inputClass("nama")}
               />
               {err("nama")}
@@ -389,24 +418,27 @@ export default function ModalEditPerusahaan({
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Tipe <span className="text-red-500">*</span>
               </label>
-              <select
+              <SearchSelect
+                id="tipe"
+                options={[
+                  ...tipePilihan.map((t) => ({
+                    value: t.kd_tipe_perusahaan,
+                    label: t.nama,
+                  })),
+                  ...(tipeSaatIniTidakAda
+                    ? [
+                        {
+                          value: item.kd_tipe_perusahaan,
+                          label: item.nama_tipe ?? "-",
+                        },
+                      ]
+                    : []),
+                ]}
                 value={input.kd_tipe_perusahaan}
-                onChange={(e) => pilihTipe(e.target.value)}
-                className={`${inputClass("kd_tipe_perusahaan")} bg-white`}>
-                <option value="">-- Pilih tipe --</option>
-                {tipePilihan.map((t) => (
-                  <option
-                    key={t.kd_tipe_perusahaan}
-                    value={t.kd_tipe_perusahaan}>
-                    {t.nama}
-                  </option>
-                ))}
-                {tipeSaatIniTidakAda && (
-                  <option value={item.kd_tipe_perusahaan}>
-                    {item.nama_tipe}
-                  </option>
-                )}
-              </select>
+                onChange={pilihTipe}
+                invalid={!!errors.kd_tipe_perusahaan}
+                placeholder="-- Pilih tipe --"
+              />
               {err("kd_tipe_perusahaan")}
               <p className="mt-1 text-xs text-gray-400">
                 Perubahan tipe tercatat di riwayat
@@ -453,7 +485,9 @@ export default function ModalEditPerusahaan({
                   type="text"
                   value={input.nama_badan_hukum}
                   maxLength={150}
-                  onChange={(e) => set("nama_badan_hukum", e.target.value)}
+                  onChange={(e) =>
+                    set("nama_badan_hukum", e.target.value.toUpperCase())
+                  }
                   className={inputClass("nama_badan_hukum")}
                 />
                 {err("nama_badan_hukum")}
@@ -469,7 +503,7 @@ export default function ModalEditPerusahaan({
                   maxLength={25}
                   inputMode="numeric"
                   placeholder="15 atau 16 digit"
-                  onChange={(e) => set("npwp", e.target.value)}
+                  onChange={(e) => set("npwp", e.target.value.toUpperCase())}
                   className={inputClass("npwp")}
                 />
                 {err("npwp")}
@@ -483,13 +517,203 @@ export default function ModalEditPerusahaan({
                   type="text"
                   value={input.no_akta}
                   maxLength={60}
-                  onChange={(e) => set("no_akta", e.target.value)}
+                  onChange={(e) => set("no_akta", e.target.value.toUpperCase())}
                   className={inputClass("no_akta")}
                 />
                 {err("no_akta")}
               </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  NIB
+                </label>
+                <input
+                  type="text"
+                  value={input.nib}
+                  maxLength={20}
+                  inputMode="numeric"
+                  placeholder="13 digit"
+                  onChange={(e) => set("nib", e.target.value.toUpperCase())}
+                  className={inputClass("nib")}
+                />
+                {err("nib")}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  KBLI (bidang usaha utama)
+                </label>
+                <input
+                  type="text"
+                  value={input.kbli}
+                  maxLength={5}
+                  inputMode="numeric"
+                  placeholder="5 digit"
+                  onChange={(e) =>
+                    set("kbli", e.target.value.toUpperCase().replace(/\D/g, ""))
+                  }
+                  className={inputClass("kbli")}
+                />
+                {err("kbli")}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  No. SK Kemenkumham
+                </label>
+                <input
+                  type="text"
+                  value={input.no_sk_kemenkumham}
+                  maxLength={60}
+                  onChange={(e) =>
+                    set("no_sk_kemenkumham", e.target.value.toUpperCase())
+                  }
+                  className={inputClass("no_sk_kemenkumham")}
+                />
+                {err("no_sk_kemenkumham")}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Status PKP
+                </label>
+                <SearchSelect
+                  id="status-pkp"
+                  options={[
+                    { value: "YA", label: "Ya, Pengusaha Kena Pajak" },
+                    { value: "TIDAK", label: "Bukan PKP" },
+                  ]}
+                  value={input.status_pkp}
+                  onChange={(v) => set("status_pkp", v)}
+                  placeholder="-- Belum diisi --"
+                />
+                {err("status_pkp")}
+              </div>
             </div>
           )}
+        </FormSection>
+
+        <FormSection title="Penanggung jawab (opsional)">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Nama
+              </label>
+              <input
+                type="text"
+                value={input.nama_penanggung_jawab}
+                maxLength={150}
+                placeholder="Direktur atau kepala cabang"
+                onChange={(e) =>
+                  set("nama_penanggung_jawab", e.target.value.toUpperCase())
+                }
+                className={inputClass("nama_penanggung_jawab")}
+              />
+              {err("nama_penanggung_jawab")}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Jabatan
+              </label>
+              <input
+                type="text"
+                value={input.jabatan_penanggung_jawab}
+                maxLength={100}
+                onChange={(e) =>
+                  set("jabatan_penanggung_jawab", e.target.value.toUpperCase())
+                }
+                className={inputClass("jabatan_penanggung_jawab")}
+              />
+              {err("jabatan_penanggung_jawab")}
+            </div>
+          </div>
+        </FormSection>
+
+        {/* PAJAK, BPJS, DAN OPERASIONAL */}
+        <FormSection title="Pajak, BPJS, dan operasional (opsional)">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                NITKU
+              </label>
+              <input
+                type="text"
+                value={input.nitku}
+                maxLength={30}
+                inputMode="numeric"
+                placeholder="22 digit"
+                onChange={(e) => set("nitku", e.target.value.toUpperCase())}
+                className={inputClass("nitku")}
+              />
+              {err("nitku")}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Zona Waktu
+              </label>
+              <SearchSelect
+                id="zona-waktu"
+                options={[
+                  { value: "WIB", label: "WIB" },
+                  { value: "WITA", label: "WITA" },
+                  { value: "WIT", label: "WIT" },
+                ]}
+                value={input.zona_waktu}
+                onChange={(v) => set("zona_waktu", v)}
+                clearable={false}
+              />
+              {err("zona_waktu")}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Kode BPJS Ketenagakerjaan
+              </label>
+              <input
+                type="text"
+                value={input.kode_bpjs_tk}
+                maxLength={30}
+                onChange={(e) =>
+                  set("kode_bpjs_tk", e.target.value.toUpperCase())
+                }
+                className={inputClass("kode_bpjs_tk")}
+              />
+              {err("kode_bpjs_tk")}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Kode BPJS Kesehatan
+              </label>
+              <input
+                type="text"
+                value={input.kode_bpjs_kesehatan}
+                maxLength={30}
+                onChange={(e) =>
+                  set("kode_bpjs_kesehatan", e.target.value.toUpperCase())
+                }
+                className={inputClass("kode_bpjs_kesehatan")}
+              />
+              {err("kode_bpjs_kesehatan")}
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Website
+              </label>
+              <input
+                type="text"
+                value={input.website}
+                maxLength={150}
+                placeholder="https://contoh.co.id"
+                onChange={(e) => set("website", e.target.value)}
+                className={inputClass("website")}
+              />
+              {err("website")}
+            </div>
+          </div>
         </FormSection>
 
         {/* ALAMAT */}
@@ -499,15 +723,15 @@ export default function ModalEditPerusahaan({
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Provinsi
               </label>
-              <select
+              <SearchSelect
+                id="provinsi"
+                options={toOptions(opsi.provinsi)}
                 value={input.kd_provinsi}
-                onChange={(e) => pilihProvinsi(e.target.value)}
-                className={`${inputClass("kd_provinsi")} bg-white`}>
-                <WilayahOptions
-                  data={opsi.provinsi}
-                  kosongLabel="-- Pilih provinsi --"
-                />
-              </select>
+                onChange={pilihProvinsi}
+                loading={opsi.provinsi === null}
+                invalid={!!errors.kd_provinsi}
+                placeholder="-- Pilih provinsi --"
+              />
               {err("kd_provinsi")}
             </div>
 
@@ -515,16 +739,16 @@ export default function ModalEditPerusahaan({
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Kabupaten / Kota
               </label>
-              <select
+              <SearchSelect
+                id="kota"
+                options={toOptions(opsi.kota)}
                 value={input.kd_kabupaten_kota}
+                onChange={pilihKota}
                 disabled={!input.kd_provinsi}
-                onChange={(e) => pilihKota(e.target.value)}
-                className={`${inputClass("kd_kabupaten_kota")} bg-white`}>
-                <WilayahOptions
-                  data={opsi.kota}
-                  kosongLabel="-- Pilih kabupaten/kota --"
-                />
-              </select>
+                loading={opsi.kota === null}
+                invalid={!!errors.kd_kabupaten_kota}
+                placeholder="-- Pilih kabupaten/kota --"
+              />
               {err("kd_kabupaten_kota")}
             </div>
 
@@ -532,16 +756,16 @@ export default function ModalEditPerusahaan({
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Kecamatan
               </label>
-              <select
+              <SearchSelect
+                id="kecamatan"
+                options={toOptions(opsi.kecamatan)}
                 value={input.kd_kecamatan}
+                onChange={pilihKecamatan}
                 disabled={!input.kd_kabupaten_kota}
-                onChange={(e) => pilihKecamatan(e.target.value)}
-                className={`${inputClass("kd_kecamatan")} bg-white`}>
-                <WilayahOptions
-                  data={opsi.kecamatan}
-                  kosongLabel="-- Pilih kecamatan --"
-                />
-              </select>
+                loading={opsi.kecamatan === null}
+                invalid={!!errors.kd_kecamatan}
+                placeholder="-- Pilih kecamatan --"
+              />
               {err("kd_kecamatan")}
             </div>
           </div>
@@ -570,15 +794,15 @@ export default function ModalEditPerusahaan({
 
               {input.mode_desa === "PILIH" && (
                 <div>
-                  <select
+                  <SearchSelect
+                    id="desa"
+                    options={toOptions(opsi.desa)}
                     value={input.kd_village}
-                    onChange={(e) => set("kd_village", e.target.value)}
-                    className={`${inputClass("kd_village")} bg-white`}>
-                    <WilayahOptions
-                      data={opsi.desa}
-                      kosongLabel="-- Pilih desa/kelurahan --"
-                    />
-                  </select>
+                    onChange={(v) => set("kd_village", v)}
+                    loading={opsi.desa === null}
+                    invalid={!!errors.kd_village}
+                    placeholder="-- Pilih desa/kelurahan --"
+                  />
                   {err("kd_village")}
                   {opsi.desa !== null && opsi.desa.length === 0 && (
                     <p className="mt-1 text-xs text-amber-700">
@@ -596,7 +820,9 @@ export default function ModalEditPerusahaan({
                     value={input.nama_desa_manual}
                     maxLength={150}
                     placeholder="Nama desa/kelurahan"
-                    onChange={(e) => set("nama_desa_manual", e.target.value)}
+                    onChange={(e) =>
+                      set("nama_desa_manual", e.target.value.toUpperCase())
+                    }
                     className={inputClass("nama_desa_manual")}
                   />
                   {err("nama_desa_manual")}
@@ -613,7 +839,9 @@ export default function ModalEditPerusahaan({
                     value={input.alamat_rinci}
                     maxLength={500}
                     placeholder="Jalan, nomor, RT/RW, gedung"
-                    onChange={(e) => set("alamat_rinci", e.target.value)}
+                    onChange={(e) =>
+                      set("alamat_rinci", e.target.value.toUpperCase())
+                    }
                     className={inputClass("alamat_rinci")}
                   />
                   {err("alamat_rinci")}
@@ -629,7 +857,10 @@ export default function ModalEditPerusahaan({
                     maxLength={5}
                     inputMode="numeric"
                     onChange={(e) =>
-                      set("kode_pos", e.target.value.replace(/\D/g, ""))
+                      set(
+                        "kode_pos",
+                        e.target.value.toUpperCase().replace(/\D/g, ""),
+                      )
                     }
                     className={inputClass("kode_pos")}
                   />
@@ -660,7 +891,7 @@ export default function ModalEditPerusahaan({
                 type="text"
                 value={input.telepon}
                 maxLength={30}
-                onChange={(e) => set("telepon", e.target.value)}
+                onChange={(e) => set("telepon", e.target.value.toUpperCase())}
                 className={inputClass("telepon")}
               />
               {err("telepon")}

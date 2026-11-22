@@ -70,31 +70,31 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     });
 
     Route::prefix('tipe-perusahaan')->group(function () {
-        Route::get('/', [TipePerusahaanController::class, 'index'])->middleware('izin:tipe-perusahaan,lihat');
-        Route::post('/', [TipePerusahaanController::class, 'store'])->middleware('izin:tipe-perusahaan,insert');
-        Route::put('/{kd}', [TipePerusahaanController::class, 'update'])->middleware('izin:tipe-perusahaan,edit')
+        Route::get('/', [TipePerusahaanController::class, 'index'])->middleware('izin:tipe-perusahaan,lihat,hrd');
+        Route::post('/', [TipePerusahaanController::class, 'store'])->middleware('izin:tipe-perusahaan,insert,hrd');
+        Route::put('/{kd}', [TipePerusahaanController::class, 'update'])->middleware('izin:tipe-perusahaan,edit,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
-        Route::patch('/{kd}/toggle-status', [TipePerusahaanController::class, 'toggleStatus'])->middleware('izin:tipe-perusahaan,hapus')
+        Route::patch('/{kd}/toggle-status', [TipePerusahaanController::class, 'toggleStatus'])->middleware('izin:tipe-perusahaan,hapus,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
     });
 
     Route::prefix('perusahaan')->group(function () {
-        Route::get('/', [PerusahaanController::class, 'index'])->middleware('izin:perusahaan,lihat');
-        Route::get('/opsi/tipe', [PerusahaanController::class, 'opsiTipe'])->middleware('izin:perusahaan,lihat');
-        Route::get('/opsi/wilayah', [PerusahaanController::class, 'opsiWilayah'])->middleware('izin:perusahaan,lihat');
-        Route::get('/{kd}/riwayat', [PerusahaanController::class, 'riwayat'])->middleware('izin:perusahaan,lihat')
+        Route::get('/', [PerusahaanController::class, 'index'])->middleware('izin:perusahaan,lihat,hrd');
+        Route::get('/opsi/tipe', [PerusahaanController::class, 'opsiTipe'])->middleware('izin:perusahaan,lihat,hrd');
+        Route::get('/opsi/wilayah', [PerusahaanController::class, 'opsiWilayah'])->middleware('izin:perusahaan,lihat,hrd');
+        Route::get('/{kd}/riwayat', [PerusahaanController::class, 'riwayat'])->middleware('izin:perusahaan,lihat,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
 
-        Route::post('/', [PerusahaanController::class, 'store'])->middleware('izin:perusahaan,insert');
-        Route::put('/{kd}', [PerusahaanController::class, 'update'])->middleware('izin:perusahaan,edit')
+        Route::post('/', [PerusahaanController::class, 'store'])->middleware('izin:perusahaan,insert,hrd');
+        Route::put('/{kd}', [PerusahaanController::class, 'update'])->middleware('izin:perusahaan,edit,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
-        Route::post('/{kd}/pindah', [PerusahaanController::class, 'pindah'])->middleware('izin:perusahaan,edit')
+        Route::post('/{kd}/pindah', [PerusahaanController::class, 'pindah'])->middleware('izin:perusahaan,edit,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
-        Route::post('/{kd}/nonaktifkan', [PerusahaanController::class, 'nonaktifkan'])->middleware('izin:perusahaan,hapus')
+        Route::post('/{kd}/nonaktifkan', [PerusahaanController::class, 'nonaktifkan'])->middleware('izin:perusahaan,hapus,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
-        Route::post('/{kd}/aktifkan', [PerusahaanController::class, 'aktifkan'])->middleware('izin:perusahaan,hapus')
+        Route::post('/{kd}/aktifkan', [PerusahaanController::class, 'aktifkan'])->middleware('izin:perusahaan,hapus,hrd')
             ->where('kd', '[A-Za-z0-9-]+');
-        Route::post('/{kd}/hapus', [PerusahaanController::class, 'hapus'])->middleware('izin:perusahaan,hapus')
+        Route::post('/{kd}/hapus', [PerusahaanController::class, 'hapus'])->middleware('level:1')
             ->where('kd', '[A-Za-z0-9-]+');
     });
 });
