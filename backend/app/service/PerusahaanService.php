@@ -38,7 +38,6 @@ class PerusahaanService
     private const KUNCI_POHON = 7770101;
 
     private const PESAN_UNIK = [
-        'master_perusahaan_satu_akar'          => 'Grup utama sudah ada',
         'master_perusahaan_kode_cabang_unique' => 'Kode cabang sudah dipakai',
     ];
 
@@ -428,15 +427,12 @@ class PerusahaanService
             $tipe = MasterTipePerusahaan::find($d['kd_tipe_perusahaan']);
             $this->pastikan($tipe && $tipe->status === 'AKTIF', 'Tipe tidak ditemukan atau tidak aktif');
 
-            $akar    = MasterPerusahaan::whereNull('kd_induk')->first();
             $kdInduk = $d['kd_induk'] ?? null;
 
-            if (!$akar) {
-                $this->pastikan($this->superAdmin($actor), 'Hanya super admin yang dapat membuat grup utama', 403);
-                $this->pastikan(!$kdInduk, 'Grup utama tidak memiliki induk');
+            if (!$kdInduk) {
+                $this->pastikan($this->superAdmin($actor), 'Hanya super admin yang dapat membuat induk baru', 403);
                 $jadiAkar = true;
             } else {
-                $this->pastikan($kdInduk, 'Induk wajib dipilih karena grup utama sudah ada');
                 $induk = MasterPerusahaan::find($kdInduk);
                 $this->pastikan($induk && $induk->status === 'AKTIF', 'Induk tidak ditemukan atau tidak aktif');
                 $jadiAkar = false;
@@ -468,7 +464,7 @@ class PerusahaanService
             $this->catat($kd, 'DIBUAT', null, $this->snapshot($data) + $this->namaWilayah($data), now()->toDateString(), null, $actor);
 
             return [
-                'message' => $jadiAkar ? 'Grup utama berhasil dibuat' : 'Cabang berhasil dibuat',
+                'message' => $jadiAkar ? 'Induk berhasil dibuat' : 'Cabang berhasil dibuat',
                 'data'    => ['kd_perusahaan' => $kd],
             ];
         }, self::PESAN_UNIK);

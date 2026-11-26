@@ -358,7 +358,7 @@ export default function PerusahaanPage() {
             {
               title: "Buat grup utama",
               description: isSuperAdmin
-                ? "Perusahaan paling atas dalam struktur Anda. Hanya ada satu, tetapi masih bisa diubah atau dihapus selama belum dipakai data lain."
+                ? "Perusahaan paling atas dalam struktur Anda. Anda bisa menambah induk lain kapan saja, dan masih bisa diubah atau dihapus selama belum dipakai data lain."
                 : "Hanya super admin yang dapat membuat grup utama. Hubungi super admin.",
               state: !adaTipe ? "locked" : "active",
               action: isSuperAdmin ? (
@@ -417,15 +417,32 @@ export default function PerusahaanPage() {
           </p>
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-600">
-          <input
-            type="checkbox"
-            checked={tampilNonaktif}
-            onChange={(e) => setTampilNonaktif(e.target.checked)}
-            className="h-4 w-4"
-          />
-          Tampilkan yang nonaktif
-        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={tampilNonaktif}
+              onChange={(e) => setTampilNonaktif(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Tampilkan yang nonaktif
+          </label>
+
+          <Link
+            href={urlTipe}
+            className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
+            Kelola Tipe Perusahaan
+          </Link>
+
+          {isSuperAdmin && (
+            <button
+              onClick={() => setBuat({ induk: null })}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+              <Plus size={18} />
+              <span>Tambah Induk</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
