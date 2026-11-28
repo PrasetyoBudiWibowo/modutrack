@@ -10,6 +10,7 @@ use App\Http\Controllers\API\MenuController;
 use App\Http\Controllers\API\UserManagementController;
 use App\Http\Controllers\API\PerusahaanController;
 use App\Http\Controllers\API\TipePerusahaanController;
+use App\Http\Controllers\API\DivisiController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -96,6 +97,21 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
             ->where('kd', '[A-Za-z0-9-]+');
         Route::post('/{kd}/hapus', [PerusahaanController::class, 'hapus'])->middleware('level:1')
             ->where('kd', '[A-Za-z0-9-]+');
+    });
+
+    Route::prefix('divisi')->group(function () {
+        Route::get('/', [DivisiController::class, 'getAllDivisi'])->middleware('izin:divisi,lihat,hrd');
+        Route::get('/opsi/perusahaan', [DivisiController::class, 'getOpsiPerusahaan'])->middleware('izin:divisi,lihat,hrd');
+        Route::get('/{kdDivisi}/riwayat', [DivisiController::class, 'getRiwayatDivisi'])->middleware('izin:divisi,lihat,hrd')
+            ->where('kdDivisi', '[A-Za-z0-9-]+');
+
+        Route::post('/create', [DivisiController::class, 'createDivisi'])->middleware('izin:divisi,insert,hrd');
+        Route::put('/{kdDivisi}', [DivisiController::class, 'updateDivisi'])->middleware('izin:divisi,edit,hrd')
+            ->where('kdDivisi', '[A-Za-z0-9-]+');
+        Route::patch('/{kdDivisi}/induk', [DivisiController::class, 'updateIndukDivisi'])->middleware('izin:divisi,edit,hrd')
+            ->where('kdDivisi', '[A-Za-z0-9-]+');
+        Route::patch('/{kdDivisi}/toggle-status', [DivisiController::class, 'toggleStatusDivisi'])->middleware('izin:divisi,hapus,hrd')
+            ->where('kdDivisi', '[A-Za-z0-9-]+');
     });
 });
 

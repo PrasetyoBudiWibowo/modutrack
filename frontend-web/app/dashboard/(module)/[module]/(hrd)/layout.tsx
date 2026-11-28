@@ -7,9 +7,9 @@ import { ChevronRight, Home } from "lucide-react";
 
 const MODULE_SLUG = "hrd";
 
-// Label breadcrumb per segmen URL
 const PAGE_LABELS: Record<string, string> = {
   "tipe-perusahaan": "Tipe Perusahaan",
+  divisi: "Divisi",
   perusahaan: "Perusahaan & Cabang",
 };
 
@@ -17,7 +17,6 @@ export default function HrdLayout({ children }: { children: ReactNode }) {
   const { module: slug } = useParams<{ module: string }>();
   const pathname = usePathname();
 
-  // Halaman HRD hanya boleh dibuka lewat /dashboard/hrd/...
   if (slug !== MODULE_SLUG) notFound();
 
   const pageSegment = pathname.split("/")[3]; // /dashboard/hrd/<halaman>
