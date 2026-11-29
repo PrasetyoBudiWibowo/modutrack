@@ -129,7 +129,7 @@ export default function DivisiPage() {
       return (
         <div key={d.kd_divisi}>
           <div
-            className={`flex flex-wrap items-center gap-3 border-b border-gray-100 py-3 pr-4 transition hover:bg-gray-50 ${
+            className={`flex flex-wrap items-center gap-3 border-b border-gray-100 py-3 pr-4 transition hover:bg-yellow-300 ${
               aktif ? "" : "bg-gray-50/70"
             }`}
             style={{ paddingLeft: 16 + level * 28 }}>

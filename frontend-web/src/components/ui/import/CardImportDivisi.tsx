@@ -16,7 +16,7 @@ import {
   downloadTemplateImportDivisi,
   previewImportDivisi,
   type HasilPreviewDivisi,
-} from "@/service/import/importService";
+} from "@/service/import/importDivisiService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 
 export default function CardImportDivisi() {
@@ -141,8 +141,9 @@ export default function CardImportDivisi() {
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-gray-800">Import Divisi</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Tambahkan banyak divisi sekaligus dari file Excel. Data diperiksa
-            dulu, dan baru masuk ke sistem setelah Anda konfirmasi.
+            Tambahkan banyak divisi sekaligus dari file Excel. Cukup isi nama,
+            kode dibuat otomatis. Data diperiksa dulu, dan baru masuk ke sistem
+            setelah Anda konfirmasi.
           </p>
         </div>
       </div>
@@ -211,7 +212,6 @@ export default function CardImportDivisi() {
                 <tr>
                   <th className="px-3 py-2">Baris</th>
                   <th className="px-3 py-2">Perusahaan</th>
-                  <th className="px-3 py-2">Kode</th>
                   <th className="px-3 py-2">Nama Divisi</th>
                   <th className="px-3 py-2">Induk</th>
                   <th className="px-3 py-2">Hasil</th>
@@ -225,14 +225,9 @@ export default function CardImportDivisi() {
                       r.valid ? "" : "bg-red-50/60"
                     }`}>
                     <td className="px-3 py-2 text-gray-500">{r.baris}</td>
-                    <td className="px-3 py-2 font-mono text-xs">
-                      {r.nama_perusahaan}
-                    </td>
-                    <td className="px-3 py-2 font-mono text-xs">{r.kode}</td>
+                    <td className="px-3 py-2">{r.nama_perusahaan}</td>
                     <td className="px-3 py-2">{r.nama_divisi}</td>
-                    <td className="px-3 py-2 font-mono text-xs">
-                      {r.kode_induk || "-"}
-                    </td>
+                    <td className="px-3 py-2">{r.nama_induk || "-"}</td>
                     <td className="px-3 py-2">
                       {r.valid ? (
                         <span className="text-green-700">OK</span>

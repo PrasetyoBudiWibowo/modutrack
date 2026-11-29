@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Models\MasterDepartemen;
 use App\Models\MasterDivisi;
 use App\Models\MasterJenisRiwayatDivisi;
 use App\Models\MasterPerusahaan;
@@ -447,6 +448,7 @@ class DivisiService
             $alasan     = $data['alasan'] ?? null;
 
             if ($divisi->status === 'AKTIF') {
+                // Aturan 1: menonaktifkan wajib disertai alasan
                 if (!$alasan || mb_strlen($alasan) < 5) {
                     DB::rollBack();
                     return ['status' => false, 'code' => 422, 'message' => 'Alasan wajib diisi, minimal 5 karakter'];
@@ -465,6 +467,25 @@ class DivisiService
                     ];
                 }
 
+                // Aturan 2b: departemen aktif di bawah divisi harus dinonaktifkan atau dipindah dulu
+                $daftarDepartemenAktif = MasterDepartemen::where('kd_divisi', $kdDivisi)
+                    ->where('status', 'AKTIF')
+                    ->orderBy('nama_departemen', 'ASC')
+                    ->pluck('nama_departemen');
+
+                if ($daftarDepartemenAktif->isNotEmpty()) {
+                    $namaTampil = $daftarDepartemenAktif->take(5)->implode(', ');
+                    $sisa       = $daftarDepartemenAktif->count() - 5;
+                    $ringkasan  = $sisa > 0 ? $namaTampil . ', dan ' . $sisa . ' lainnya' : $namaTampil;
+
+                    DB::rollBack();
+                    return [
+                        'status'  => false,
+                        'code'    => 422,
+                        'message' => 'Masih memiliki departemen aktif: ' . $ringkasan . '. Nonaktifkan atau pindahkan departemen tersebut terlebih dahulu',
+                    ];
+                }
+
                 $divisi->update(['status' => 'TIDAK']);
 
                 $this->createRiwayatDivisi($kdDivisi, 'NONAKTIF', ['status' => 'AKTIF'], ['status' => 'TIDAK'], $tglBerlaku, $alasan, $userName);
@@ -474,6 +495,7 @@ class DivisiService
                 return ['status' => true, 'message' => 'Divisi berhasil dinonaktifkan'];
             }
 
+            // Aturan 3: perusahaan pemilik harus aktif
             $perusahaan = MasterPerusahaan::find($divisi->kd_perusahaan);
 
             if (!$perusahaan || $perusahaan->status !== 'AKTIF') {
@@ -505,7 +527,7 @@ class DivisiService
             return [
                 'status'  => false,
                 'code'    => 500,
-                'message' => 'Terjadi kesalahan saat mengubah status divisi' . $e->getMessage(),
+                'message' => 'Terjadi kesalahan saat mengubah status divisi',
             ];
         }
     }

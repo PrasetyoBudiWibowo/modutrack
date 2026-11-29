@@ -11,8 +11,10 @@ use App\Http\Controllers\API\UserManagementController;
 use App\Http\Controllers\API\PerusahaanController;
 use App\Http\Controllers\API\TipePerusahaanController;
 use App\Http\Controllers\API\DivisiController;
-use App\Http\Controllers\API\ImportController;
-use App\Http\Controllers\API\ExportController;
+use App\Http\Controllers\API\DepartemenController;
+use App\Http\Controllers\API\ImportDivisiController;
+use App\Http\Controllers\API\ExportDivisiController;
+use App\Http\Controllers\API\ImportDepartemenController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -72,15 +74,21 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/update', [UserManagementController::class, 'ubah']);
     });
 
-    Route::prefix('import')->middleware('level:1')->group(function () {
-        Route::get('/divisi/template', [ImportController::class, 'getTemplateImportDivisi']);
-        Route::post('/divisi/preview', [ImportController::class, 'getPreviewImportDivisi']);
-        Route::post('/divisi/commit', [ImportController::class, 'createImportDivisi']);
+    Route::prefix('import/divisi')->middleware('level:1')->group(function () {
+        Route::get('/template', [ImportDivisiController::class, 'getTemplateImportDivisi']);
+        Route::post('/preview', [ImportDivisiController::class, 'getPreviewImportDivisi']);
+        Route::post('/commit',  [ImportDivisiController::class, 'createImportDivisi']);
     });
 
-    Route::prefix('export')->group(function () {
-        Route::get('/divisi/excel', [ExportController::class, 'getExportExcelDivisi'])->middleware('izin:divisi,export,hrd');
-        Route::get('/divisi/pdf', [ExportController::class, 'getExportPdfDivisi'])->middleware('izin:divisi,export,hrd');
+    Route::prefix('import/departemen')->middleware('level:1')->group(function () {
+        Route::get('/template', [ImportDepartemenController::class, 'getTemplateImportDepartemen']);
+        Route::post('/preview', [ImportDepartemenController::class, 'getPreviewImportDepartemen']);
+        Route::post('/commit', [ImportDepartemenController::class, 'createImportDepartemen']);
+    });
+
+    Route::prefix('export/divisi')->group(function () {
+        Route::get('/excel', [ExportDivisiController::class, 'getExportExcelDivisi'])->middleware('izin:divisi,export,hrd');
+        Route::get('/pdf',   [ExportDivisiController::class, 'getExportPdfDivisi'])->middleware('izin:divisi,export,hrd');
     });
 
     Route::prefix('tipe-perusahaan')->group(function () {
@@ -125,6 +133,24 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
             ->where('kdDivisi', '[A-Za-z0-9-]+');
         Route::patch('/{kdDivisi}/toggle-status', [DivisiController::class, 'toggleStatusDivisi'])->middleware('izin:divisi,hapus,hrd')
             ->where('kdDivisi', '[A-Za-z0-9-]+');
+    });
+
+    Route::prefix('departemen')->group(function () {
+        Route::get('/', [DepartemenController::class, 'getAllDepartemen'])->middleware('izin:departemen,lihat,hrd');
+        Route::get('/opsi/perusahaan', [DepartemenController::class, 'getOpsiPerusahaan'])->middleware('izin:departemen,lihat,hrd');
+        Route::get('/opsi/divisi', [DepartemenController::class, 'getOpsiDivisi'])->middleware('izin:departemen,lihat,hrd');
+        Route::get('/{kdDepartemen}/riwayat', [DepartemenController::class, 'getRiwayatDepartemen'])->middleware('izin:departemen,lihat,hrd')
+            ->where('kdDepartemen', '[A-Za-z0-9-]+');
+
+        Route::post('/create', [DepartemenController::class, 'createDepartemen'])->middleware('izin:departemen,insert,hrd');
+        Route::put('/{kdDepartemen}', [DepartemenController::class, 'updateDepartemen'])->middleware('izin:departemen,edit,hrd')
+            ->where('kdDepartemen', '[A-Za-z0-9-]+');
+        Route::patch('/{kdDepartemen}/induk', [DepartemenController::class, 'updateIndukDepartemen'])->middleware('izin:departemen,edit,hrd')
+            ->where('kdDepartemen', '[A-Za-z0-9-]+');
+        Route::patch('/{kdDepartemen}/divisi', [DepartemenController::class, 'updateDivisiDepartemen'])->middleware('izin:departemen,edit,hrd')
+            ->where('kdDepartemen', '[A-Za-z0-9-]+');
+        Route::patch('/{kdDepartemen}/toggle-status', [DepartemenController::class, 'toggleStatusDepartemen'])->middleware('izin:departemen,hapus,hrd')
+            ->where('kdDepartemen', '[A-Za-z0-9-]+');
     });
 });
 

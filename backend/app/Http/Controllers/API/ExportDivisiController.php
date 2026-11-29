@@ -4,17 +4,17 @@ namespace App\Http\Controllers\API;
 
 use App\Helper\AppLogger;
 use App\Http\Controllers\Controller;
-use App\Service\ExportService;
+use App\Service\ExportDivisiService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
-class ExportController extends Controller
+class ExportDivisiController extends Controller
 {
-    protected $exportService;
+    protected $exportDivisiService;
 
-    public function __construct(ExportService $exportService)
+    public function __construct(ExportDivisiService $exportDivisiService)
     {
-        $this->exportService = $exportService;
+        $this->exportDivisiService = $exportDivisiService;
     }
 
     private function aturanExportDivisi(): array
@@ -38,7 +38,7 @@ class ExportController extends Controller
             $validated = $request->validate($this->aturanExportDivisi());
             $format    = $validated['format'] ?? 'terpisah';
 
-            $isiFile = $this->exportService->getExportExcelDivisi(
+            $isiFile = $this->exportDivisiService->getExportExcelDivisi(
                 $validated['kd_perusahaan'] ?? null,
                 ($validated['tampil_nonaktif'] ?? '1') === '1',
                 $format,
@@ -76,7 +76,7 @@ class ExportController extends Controller
             $validated = $request->validate($this->aturanExportDivisi());
             $format    = $validated['format'] ?? 'terpisah';
 
-            $isiFile = $this->exportService->getExportPdfDivisi(
+            $isiFile = $this->exportDivisiService->getExportPdfDivisi(
                 $validated['kd_perusahaan'] ?? null,
                 ($validated['tampil_nonaktif'] ?? '1') === '1',
                 $format,

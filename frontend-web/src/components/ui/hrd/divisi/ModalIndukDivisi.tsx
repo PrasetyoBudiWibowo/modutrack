@@ -182,7 +182,7 @@ export default function ModalIndukDivisi({
               type="text"
               value={alasan}
               maxLength={500}
-              onChange={(e) => setAlasan(e.target.value)}
+              onChange={(e) => setAlasan(e.target.value.toUpperCase())}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 transition focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
