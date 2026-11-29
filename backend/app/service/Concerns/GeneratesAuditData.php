@@ -35,7 +35,7 @@ trait GeneratesAuditData
 
     protected function auditFieldsBaru(string $userName): array
     {
-        $now = now();
+        $now = now('Asia/Jakarta');
 
         return [
             'tgl_input'   => $now->toDateString(),

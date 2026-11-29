@@ -57,4 +57,14 @@ export const staticMenu: MenuItem[] = [
       },
     ],
   },
+  {
+    name: "Import Data",
+    icon: "FileSpreadsheet",
+    children: [
+      {
+        name: "Import Excel",
+        url: "/dashboard/import-data",
+      },
+    ],
+  },
 ];

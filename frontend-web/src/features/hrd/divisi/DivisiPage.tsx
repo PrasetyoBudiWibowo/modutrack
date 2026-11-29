@@ -5,6 +5,8 @@ import {
   ArrowRightLeft,
   ChevronDown,
   ChevronRight,
+  FileSpreadsheet,
+  FileText,
   History,
   LoaderCircle,
   Network,
@@ -20,6 +22,7 @@ import ModalEditDivisi from "@/src/components/ui/hrd/divisi/ModalEditDivisi";
 import ModalIndukDivisi from "@/src/components/ui/hrd/divisi/ModalIndukDivisi";
 import ModalStatusDivisi from "@/src/components/ui/hrd/divisi/ModalStatusDivisi";
 import ModalRiwayatDivisi from "@/src/components/ui/hrd/divisi/ModalRiwayatDivisi";
+import ModalExportDivisi from "@/src/components/ui/hrd/divisi/ModalExportDivisi";
 import {
   getAllDivisi,
   getOpsiPerusahaan,
@@ -43,6 +46,7 @@ export default function DivisiPage() {
     aktif: boolean;
   } | null>(null);
   const [riwayat, setRiwayat] = useState<Divisi | null>(null);
+  const [exportJenis, setExportJenis] = useState<"excel" | "pdf" | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -263,6 +267,15 @@ export default function DivisiPage() {
           onClose={() => setRiwayat(null)}
         />
       )}
+      {exportJenis && (
+        <ModalExportDivisi
+          key={exportJenis}
+          jenis={exportJenis}
+          kdPerusahaan={filterPerusahaan}
+          tampilNonaktif={tampilNonaktif}
+          onClose={() => setExportJenis(null)}
+        />
+      )}
     </>
   );
 
@@ -279,7 +292,7 @@ export default function DivisiPage() {
     <div className="space-y-6">
       {modal}
 
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Divisi</h1>
           <p className="mt-1 text-sm text-gray-500">
@@ -288,7 +301,7 @@ export default function DivisiPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="w-72">
             <SearchSelect
               id="filter-perusahaan-divisi"
@@ -313,12 +326,28 @@ export default function DivisiPage() {
           </label>
 
           {perusahaan.length > 0 && (
-            <button
-              onClick={() => setBuat({ induk: null })}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-              <Plus size={18} />
-              <span>Tambah Divisi</span>
-            </button>
+            <>
+              <button
+                onClick={() => setExportJenis("excel")}
+                className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">
+                <FileSpreadsheet size={16} />
+                <span>Excel</span>
+              </button>
+
+              <button
+                onClick={() => setExportJenis("pdf")}
+                className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50">
+                <FileText size={16} />
+                <span>PDF</span>
+              </button>
+
+              <button
+                onClick={() => setBuat({ induk: null })}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+                <Plus size={18} />
+                <span>Tambah Divisi</span>
+              </button>
+            </>
           )}
         </div>
       </div>

@@ -11,6 +11,8 @@ use App\Http\Controllers\API\UserManagementController;
 use App\Http\Controllers\API\PerusahaanController;
 use App\Http\Controllers\API\TipePerusahaanController;
 use App\Http\Controllers\API\DivisiController;
+use App\Http\Controllers\API\ImportController;
+use App\Http\Controllers\API\ExportController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -68,6 +70,17 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/cabut-blokir', [UserManagementController::class, 'cabutBlokir']);
         Route::get('/levels', [UserManagementController::class, 'levels']);
         Route::post('/update', [UserManagementController::class, 'ubah']);
+    });
+
+    Route::prefix('import')->middleware('level:1')->group(function () {
+        Route::get('/divisi/template', [ImportController::class, 'getTemplateImportDivisi']);
+        Route::post('/divisi/preview', [ImportController::class, 'getPreviewImportDivisi']);
+        Route::post('/divisi/commit', [ImportController::class, 'createImportDivisi']);
+    });
+
+    Route::prefix('export')->group(function () {
+        Route::get('/divisi/excel', [ExportController::class, 'getExportExcelDivisi'])->middleware('izin:divisi,export,hrd');
+        Route::get('/divisi/pdf', [ExportController::class, 'getExportPdfDivisi'])->middleware('izin:divisi,export,hrd');
     });
 
     Route::prefix('tipe-perusahaan')->group(function () {
