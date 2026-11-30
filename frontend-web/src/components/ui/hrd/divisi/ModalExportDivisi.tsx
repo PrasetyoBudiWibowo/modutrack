@@ -7,7 +7,7 @@ import {
   downloadExcelDivisi,
   downloadPdfDivisi,
   type FormatExportDivisi,
-} from "@/service/export/exportService";
+} from "@/service/export/exportDivisiService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { simpanBlob } from "@/src/lib/downloadFile";
 

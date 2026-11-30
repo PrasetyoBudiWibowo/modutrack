@@ -15,6 +15,7 @@ use App\Http\Controllers\API\DepartemenController;
 use App\Http\Controllers\API\ImportDivisiController;
 use App\Http\Controllers\API\ExportDivisiController;
 use App\Http\Controllers\API\ImportDepartemenController;
+use App\Http\Controllers\API\ExportDepartemenController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -89,6 +90,11 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     Route::prefix('export/divisi')->group(function () {
         Route::get('/excel', [ExportDivisiController::class, 'getExportExcelDivisi'])->middleware('izin:divisi,export,hrd');
         Route::get('/pdf',   [ExportDivisiController::class, 'getExportPdfDivisi'])->middleware('izin:divisi,export,hrd');
+    });
+
+    Route::prefix('export/departemen')->middleware('izin:departemen,export,hrd')->group(function () {
+        Route::get('/excel', [ExportDepartemenController::class, 'getExportExcelDepartemen']);
+        Route::get('/pdf', [ExportDepartemenController::class, 'getExportPdfDepartemen']);
     });
 
     Route::prefix('tipe-perusahaan')->group(function () {
