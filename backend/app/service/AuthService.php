@@ -2,221 +2,193 @@
 
 namespace App\Service;
 
-use App\Models\tbl_user;
-use App\Models\tbl_level_user;
+use App\Helper\AppLogger;
 use App\Models\tbl_history_login;
-use App\Service\UserManagementService;
+use App\Models\tbl_user;
+use App\Service\Concerns\GeneratesAuditData;
+use Carbon\Carbon;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Contracts\Encryption\DecryptException;
-use Carbon\Carbon;
-
-use App\Helper\AppLogger;
-use App\Helper\GeoDetector;
-use App\Helper\DeviceHelper;
-
 
 class AuthService
 {
+    use GeneratesAuditData;
 
-    public function __construct(private UserManagementService $userManagement) {}
+    private const PESAN_LOGIN_SALAH = 'User name atau password salah';
 
-    private function generateUserKd()
+    // Hash pembanding agar waktu respon sama saat user tidak ditemukan
+    private const HASH_PEMBANDING = '$2y$12$wEddRUa7e4fdBrTIEO0HnOfUFr4mjsWnZx07qBPfKFwwevCBR7oV2';
+
+    public function __construct(
+        private UserManagementService $userManagement,
+        private PercobaanLoginService $percobaanLogin,
+        private SesiService $sesiService,
+        private PengaturanKeamananService $pengaturanKeamanan,
+    ) {}
+
+    private function generateKdHistoryLogin(): string
     {
-        $currentMonth = Carbon::now()->format('Ym');
-        $prefix = 'USR-' . $currentMonth . '-';
+        $prefix = 'HSL-' . Carbon::now()->format('Ym') . '-';
 
-        $lastUser = tbl_user::where('kd_user', 'LIKE', $prefix . '%')
-            ->orderBy('kd_user', 'DESC')
-            ->first();
-
-        if (!$lastUser) {
-            return $prefix . '0000';
-        }
-
-        $lastId = $lastUser->kd_user;
-        $lastNumber = substr($lastId, -4);
-
-        $newNumber = str_pad(intval($lastNumber) + 1, 4, '0', STR_PAD_LEFT);
-        return $prefix . $newNumber;
-    }
-
-    private function buatKodeHistoryLogin()
-    {
-        $currentMonth = Carbon::now()->format('Ym');
-        $prefix = 'HSL-' . $currentMonth . '-';
-
-        $lastUser = tbl_history_login::where('kd_history_login', 'LIKE', $prefix . '%')
+        $historyTerakhir = tbl_history_login::where('kd_history_login', 'LIKE', $prefix . '%')
+            ->lockForUpdate()
             ->orderBy('kd_history_login', 'DESC')
             ->first();
 
-        if (!$lastUser) {
-            return $prefix . '0000';
-        }
+        $nomorBaru = $historyTerakhir ? intval(substr($historyTerakhir->kd_history_login, -4)) + 1 : 0;
+        $kdHistoryLogin = $prefix . str_pad($nomorBaru, 4, '0', STR_PAD_LEFT);
 
-        $lastId = $lastUser->kd_history_login;
-        $lastNumber = substr($lastId, -4);
-
-        $newNumber = str_pad(intval($lastNumber) + 1, 4, '0', STR_PAD_LEFT);
-        return $prefix . $newNumber;
+        return $kdHistoryLogin;
     }
 
-    private function buatHistoryLoginUser($data)
+    private function createHistoryLogin(tbl_user $user): tbl_history_login
     {
-        DB::beginTransaction();
-        $log = AppLogger::getLogger('BUAT-HISTORY-LOGIN');
-        try {
-            $log->info("<=== MULAI PROSES SIMPAN DATA HISTORY LOGIN =====>");
-            // $log->info("Data: " . json_encode($data));
+        $sekarang = Carbon::now('Asia/Jakarta');
 
-            $kd_history_login = $this->buatKodeHistoryLogin();
-            $log->info("berhasil buat code PK HistoryLoginUser");
+        $historyLogin = tbl_history_login::create([
+            'kd_history_login' => $this->generateKdHistoryLogin(),
+            'kd_user'          => $user->kd_user,
+            'user_name'        => $user->user_name,
+            'tgl_login'        => $sekarang->toDateString(),
+            'waktu_login'      => $sekarang->format('H:i:s'),
+        ] + $this->deviceFields());
 
-            $now = Carbon::now('Asia/Jakarta');
-
-            $userAgent = $_SERVER['HTTP_USER_AGENT'];
-            $deviceInfo = DeviceHelper::detectDevice($userAgent);
-            $deviceType = $deviceInfo['deviceType'];
-            $device = $deviceInfo['browser'];
-
-            $ipDetector = GeoDetector::getDeviceLocation();
-            $ipDevice = isset($ipDetector['ip']) ? $ipDetector['ip'] : 'Unknown IP';
-
-            $historyLogin = tbl_history_login::create([
-                'kd_history_login' => $kd_history_login,
-                'kd_user' => $data['kd_user'],
-                'user_name' => $data['user_name'],
-                'tgl_login' => $now->toDateString(),
-                'waktu_login' => $now->format('H:i:s'),
-                'alamat_device' => $ipDevice,
-                'type_device' => $deviceType,
-                'device' => $device,
-            ]);
-
-            DB::commit();
-
-            $log->info("=== BERHASIL SIMPAN DATA HISTORY LOGIN ===");
-
-            return $historyLogin;
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            $log->error('HISTORY LOGIN GAGAL: ' . $th->getMessage());
-            throw $th;
-        }
+        return $historyLogin;
     }
 
-    public function allLevelUser()
-    {
-        $levelUser = tbl_level_user::all();
-        return $levelUser;
-    }
-
-    public function register($data)
-    {
-        DB::beginTransaction();
-        $log = AppLogger::getLogger('BUAT-REGISTRASI');
-
-        try {
-            $log->info("=== MULAI PROSES REGISTER ===");
-
-            $kd_user = $this->generateUserKd();
-            $log->info("=== BERHASIL BUAL KODE ===");
-
-            $now = Carbon::now('Asia/Jakarta');
-
-            $user = tbl_user::create([
-                'kd_user' => $kd_user,
-                'user_name' => $data['user_name'],
-                'password' => Hash::make($data['password']),
-                'password_tampil' => $data['password'],
-                'level_user_id' => $data['level_user_id'],
-                'status_user' => "ACTIVE",
-                'tgl_input' => $now->toDateString(),
-                'waktu_input' => $now->format('H:i:s'),
-            ]);
-
-            DB::commit();
-
-            $log->info("=== BERHASIL SIMPAN DATA USER ===");
-
-            return [
-                'status' => true,
-                'message' => 'Register berhasil',
-                'data' => $user
-            ];
-        } catch (\Throwable $th) {
-
-            DB::rollBack();
-
-            $log->error("=== GAGAL REGISTER === " . $th->getMessage());
-
-            return [
-                'status' => false,
-                'message' => 'Terjadi kesalahan saat register',
-                'error' => $th->getMessage()
-            ];
-        }
-    }
-
-    public function login($data)
+    public function login(array $data, string $alamatIp): array
     {
         $log = AppLogger::getLogger('LOGIN');
 
-        $user = tbl_user::where('user_name', $data['user_name'])->first();
+        try {
+            $log->info("<=== MULAI PROSES LOGIN =====>");
 
-        if (!$user || !Hash::check($data['password'], $user->password)) {
-            $log->warning('LOGIN GAGAL', ['user_name' => $data['user_name']]);
+            $statusKunci = $this->percobaanLogin->getStatusKunciLogin($data['user_name'], $alamatIp);
+
+            if ($statusKunci['dikunci']) {
+                $log->warning('LOGIN DITOLAK (DIKUNCI): ' . strtoupper($data['user_name']) . ' | IP ' . $alamatIp);
+
+                return [
+                    'status'  => false,
+                    'code'    => 429,
+                    'message' => 'Terlalu banyak percobaan login. Coba lagi dalam ' . $statusKunci['sisa_menit'] . ' menit.',
+                ];
+            }
+
+            $user = tbl_user::where('user_name', $data['user_name'])->first();
+
+            $hashDipakai   = $user ? $user->password : self::HASH_PEMBANDING;
+            $passwordBenar = Hash::check($data['password'], $hashDipakai);
+
+            if (!$user || !$passwordBenar) {
+                $this->percobaanLogin->createPercobaanLoginGagal($data['user_name'], $user?->kd_user, $alamatIp);
+                $log->warning('LOGIN GAGAL: ' . strtoupper($data['user_name']) . ' | IP ' . $alamatIp);
+
+                return ['status' => false, 'code' => 401, 'message' => self::PESAN_LOGIN_SALAH];
+            }
+
+            $this->userManagement->syncExpired($user->kd_user);
+            $user->refresh();
+
+            if ($user->status_user !== 'ACTIVE') {
+                return [
+                    'status'  => false,
+                    'code'    => 403,
+                    'message' => 'Akun Anda dinonaktifkan. Hubungi administrator.',
+                ];
+            }
+
+            if ($user->blokir === 'YA') {
+                return [
+                    'status'  => false,
+                    'code'    => 403,
+                    'message' => $this->userManagement->blockMessage($user->kd_user),
+                ];
+            }
+
+            DB::beginTransaction();
+
+            $historyLogin = $this->createHistoryLogin($user);
+
+            $user->update([
+                'tgl_login_terakhir'   => $historyLogin->tgl_login,
+                'waktu_login_terakhir' => $historyLogin->waktu_login,
+            ]);
+
+            DB::commit();
+
+            $this->percobaanLogin->createPercobaanLogin($user->user_name, $user->kd_user, $alamatIp, 'BERHASIL');
+
+            $tokenLogin = $this->sesiService->createTokenSesi($user);
+
+            $log->info("=== BERHASIL LOGIN === " . $user->user_name);
 
             return [
-                'status'  => false,
-                'code'    => 401,
-                'message' => 'User name atau password salah',
+                'status' => true,
+                'token'  => $tokenLogin,
+                'data'   => [
+                    'user_name'            => $user->user_name,
+                    'level_user_id'        => $user->level_user_id,
+                    'img_user'             => $user->img_user,
+                    'format_img_user'      => $user->format_img_user,
+                    'wajib_ganti_password' => $user->wajib_ganti_password === 'YA',
+                    'level_user'           => [['level_user' => $user->level->level_user]],
+                ],
             ];
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            $log->error('LOGIN GAGAL: ' . $e->getMessage());
+
+            return ['status' => false, 'code' => 500, 'message' => 'Terjadi kesalahan pada server'];
+        }
+    }
+
+    public function getStatusSesiLogin($user): array
+    {
+        $token      = $user->currentAccessToken();
+        $statusSesi = $this->sesiService->getStatusSesi($user, $token);
+
+        if (!$statusSesi['valid']) {
+            $user->tokens()->delete();
+
+            $hasil = ['status' => false, 'code' => 401, 'message' => $statusSesi['message']];
+
+            return $hasil;
         }
 
-        // Status baru diperiksa SETELAH password benar
-        $this->userManagement->syncExpired($user->kd_user);
-        $user->refresh();
-
-        if ($user->status_user !== 'ACTIVE') {
-            return [
-                'status'  => false,
-                'code'    => 403,
-                'message' => 'Akun Anda dinonaktifkan. Hubungi administrator.',
-            ];
-        }
-
-        if ($user->blokir === 'YA') {
-            return [
-                'status'  => false,
-                'code'    => 403,
-                'message' => $this->userManagement->blockMessage($user->kd_user),
-            ];
-        }
-
-        $historyLogin = $this->buatHistoryLoginUser([
-            'kd_user'   => $user->kd_user,
-            'user_name' => $user->user_name,
-        ]);
-
-        $user->update([
-            'tgl_login_terakhir'   => $historyLogin->tgl_login,
-            'waktu_login_terakhir' => $historyLogin->waktu_login,
-        ]);
-
-        return [
-            'status'     => true,
-            'user_model' => $user,
-            'data'       => [
-                'user_name'       => $user->user_name,
-                'level_user_id'   => $user->level_user_id,
-                'img_user'        => $user->img_user,
-                'format_img_user' => $user->format_img_user,
-                'level_user'      => [['level_user' => $user->level->level_user]],
+        $hasil = [
+            'status' => true,
+            'data'   => [
+                'user_name'            => $user->user_name,
+                'img_user'             => $user->img_user,
+                'format_img_user'      => $user->format_img_user,
+                'status_user'          => $user->status_user,
+                'blokir'               => $user->blokir,
+                'wajib_ganti_password' => $user->wajib_ganti_password === 'YA',
+                'tidak_aktif_detik'    => $statusSesi['tidak_aktif_detik'],
             ],
         ];
+
+        return $hasil;
+    }
+
+    public function logout($user): array
+    {
+        $log = AppLogger::getLogger('LOGOUT');
+
+        try {
+            $user->tokens()->delete();
+            $log->info("=== BERHASIL LOGOUT === " . $user->user_name);
+
+            return ['status' => true, 'message' => 'Logout berhasil'];
+        } catch (\Throwable $e) {
+            $log->error('LOGOUT GAGAL: ' . $e->getMessage());
+
+            return ['status' => false, 'code' => 500, 'message' => 'Terjadi kesalahan pada server'];
+        }
     }
 
     public function validateUser(Request $request)
@@ -224,84 +196,38 @@ class AuthService
         $authUser = $request->user();
 
         if (!$authUser) {
-            return [
-                'status' => false,
-                'code' => 401,
-                'message' => 'User tidak terautentikasi'
-            ];
+            return ['status' => false, 'code' => 401, 'message' => 'User tidak terautentikasi'];
         }
 
         $token = $authUser->currentAccessToken();
         if (!$token) {
-            return [
-                'status' => false,
-                'code' => 401,
-                'message' => 'Token tidak valid'
-            ];
-        }
-
-        if ($token->expires_at && now()->greaterThan($token->expires_at)) {
-            $token->delete();
-            return [
-                'status' => false,
-                'code' => 401,
-                'message' => 'Token expired'
-            ];
+            return ['status' => false, 'code' => 401, 'message' => 'Token tidak valid'];
         }
 
         try {
-            $decryptKdUser = Crypt::decryptString(
-                $request->kd_user
-            );
+            $kdUserDekripsi = Crypt::decryptString($request->kd_user);
         } catch (DecryptException $e) {
-            return [
-                'status' => false,
-                'code' => 400,
-                'message' => 'KD User tidak valid'
-            ];
+            return ['status' => false, 'code' => 400, 'message' => 'KD User tidak valid'];
         }
 
-        if ($decryptKdUser !== $authUser->kd_user) {
-            return [
-                'status' => false,
-                'code' => 403,
-                'message' => 'User tidak valid'
-            ];
+        if ($kdUserDekripsi !== $authUser->kd_user) {
+            return ['status' => false, 'code' => 403, 'message' => 'User tidak valid'];
         }
 
-        $user = tbl_user::where(
-            'kd_user',
-            $decryptKdUser
-        )->first();
+        $user = tbl_user::where('kd_user', $kdUserDekripsi)->first();
 
         if (!$user) {
-            return [
-                'status' => false,
-                'code' => 404,
-                'message' => 'User tidak ditemukan'
-            ];
+            return ['status' => false, 'code' => 404, 'message' => 'User tidak ditemukan'];
         }
 
         if ($user->status_user !== 'ACTIVE') {
-            return [
-                'status' => false,
-                'code' => 403,
-                'message' => 'User tidak aktif'
-            ];
+            return ['status' => false, 'code' => 403, 'message' => 'User tidak aktif'];
         }
 
         if ($user->blokir === 'YA') {
-            return [
-                'status' => false,
-                'code' => 403,
-                'message' => 'User diblokir'
-            ];
+            return ['status' => false, 'code' => 403, 'message' => 'User diblokir'];
         }
 
-        return [
-            'status' => true,
-            'user' => $user,
-            'token' => $token
-        ];
+        return ['status' => true, 'user' => $user, 'token' => $token];
     }
 }

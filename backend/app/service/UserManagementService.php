@@ -10,7 +10,6 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -291,11 +290,6 @@ class UserManagementService
                 $changes['level_user_id'] = (int) $data['level_user_id'];
             }
 
-            $passwordChanged = !empty($data['password']);
-            if ($passwordChanged) {
-                $changes['password'] = Hash::make($data['password']);
-            }
-
             $oldPhoto = ($target->img_user && $target->format_img_user)
                 ? 'user-photos/' . $target->img_user . '.' . $target->format_img_user
                 : null;
@@ -322,10 +316,6 @@ class UserManagementService
             }
 
             $target->forceFill($changes)->save();
-
-            if ($passwordChanged) {
-                $target->tokens()->delete();
-            }
 
             DB::commit();
 

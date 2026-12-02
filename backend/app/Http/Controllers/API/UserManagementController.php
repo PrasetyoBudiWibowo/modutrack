@@ -157,15 +157,12 @@ class UserManagementController extends Controller
             [
                 'kd_user'       => ['required', 'string', 'max:1000'],
                 'level_user_id' => ['nullable', 'integer', 'not_in:1', 'exists:tbl_level_user,id'],
-                'password'      => ['nullable', 'string', 'min:8', 'max:72', 'confirmed'],
                 'foto'          => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
                 'hapus_foto'    => ['nullable', 'boolean'],
             ],
             [
                 'level_user_id.not_in'  => 'Level super admin tidak dapat diberikan dari halaman ini',
                 'level_user_id.exists'  => 'Level tidak ditemukan',
-                'password.min'          => 'Password minimal 8 karakter',
-                'password.confirmed'    => 'Konfirmasi password tidak cocok',
                 'foto.mimes'            => 'Foto harus berformat JPG, PNG, atau WEBP',
                 'foto.max'              => 'Ukuran foto maksimal 2 MB',
             ],

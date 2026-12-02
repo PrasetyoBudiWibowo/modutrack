@@ -2,15 +2,27 @@
 
 namespace App\Http\Middleware;
 
-use Carbon\Carbon;
+use App\Service\SesiService;
 use Closure;
 use Illuminate\Http\Request;
 
 class EnsureSessionActive
 {
+    private const RUTE_BOLEH_SAAT_WAJIB_GANTI = [
+        'api/ganti-password',
+        'api/logout',
+        'api/check-session',
+    ];
+
+    public function __construct(private SesiService $sesiService) {}
+
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
+
+        if (!$user) {
+            return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
+        }
 
         if ($user->status_user !== 'ACTIVE' || $user->blokir === 'YA') {
             $user->tokens()->delete();
@@ -21,30 +33,24 @@ class EnsureSessionActive
             ], 401);
         }
 
-        if (!$user) {
-            return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
+        $token      = $user->currentAccessToken();
+        $statusSesi = $this->sesiService->getStatusSesi($user, $token);
+
+        if (!$statusSesi['valid']) {
+            $user->tokens()->delete();
+
+            return response()->json(['status' => false, 'message' => $statusSesi['message']], 401);
         }
 
-        $token = $user->currentAccessToken();
-        $now = now();
-        $last = Carbon::parse($token->last_activity);
-
-        if ($token && $token->last_activity) {
-            $last = Carbon::parse($token->last_activity)->timezone('Asia/Jakarta');
-
-            $expired = $user->level_user_id == 1
-                ? !$last->isSameDay($now)
-                : $last->diffInMinutes($now) >= 30;
-
-            if ($expired) {
-                $user->tokens()->delete();
-                return response()->json(['status' => false, 'message' => 'Session expired'], 401);
-            }
+        if ($user->wajib_ganti_password === 'YA' && !$request->is(self::RUTE_BOLEH_SAAT_WAJIB_GANTI)) {
+            return response()->json([
+                'status'  => false,
+                'code'    => 'WAJIB_GANTI_PASSWORD',
+                'message' => 'Anda wajib mengganti password terlebih dahulu',
+            ], 403);
         }
 
-        if ($token) {
-            $token->forceFill(['last_activity' => $now])->save();
-        }
+        $this->sesiService->updateAktivitasSesi($token);
 
         return $next($request);
     }

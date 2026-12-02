@@ -21,7 +21,8 @@ class tbl_user extends Authenticatable
         'kd_user',
         'user_name',
         'password',
-        'password_tampil',
+        'wajib_ganti_password',
+        'tgl_ganti_password',
         'status_user',
         'blokir',
         'level_user_id',
@@ -30,6 +31,10 @@ class tbl_user extends Authenticatable
         'email',
         'tgl_login_terakhir',
         'waktu_login_terakhir',
+    ];
+
+    protected $hidden = [
+        'password',
     ];
 
     public function level()

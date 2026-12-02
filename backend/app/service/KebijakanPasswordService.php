@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Service;
+
+use App\Models\RiwayatPassword;
+use App\Models\tbl_user;
+use App\Service\Concerns\GeneratesAuditData;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
+
+class KebijakanPasswordService
+{
+    use GeneratesAuditData;
+
+    private const BATAS_SIMPAN_RIWAYAT = 12;
+
+    public function __construct(private PengaturanKeamananService $pengaturanKeamanan) {}
+
+    public function getPesanKebijakanPassword(): array
+    {
+        $pesanKebijakan = [
+            'password.min'     => 'Password minimal 8 karakter',
+            'password.mixed'   => 'Password harus mengandung huruf besar dan huruf kecil',
+            'password.numbers' => 'Password harus mengandung angka',
+            'password.symbols' => 'Password harus mengandung karakter khusus',
+        ];
+
+        return $pesanKebijakan;
+    }
+
+    public function cekKebijakanPassword(string $password, string $userName): ?string
+    {
+        $pesanError = null;
+
+        $validator = Validator::make(['password' => $password], [
+            'password' => ['required', 'string', 'max:72', Password::min(8)->mixedCase()->numbers()->symbols()],
+        ], $this->getPesanKebijakanPassword());
+
+        if ($validator->fails()) {
+            $pesanError = $validator->errors()->first();
+
+            return $pesanError;
+        }
+
+        $namaTanpaSpasi = str_replace(' ', '', strtoupper($userName));
+        $passwordBesar  = strtoupper($password);
+
+        $samaDenganNama = $namaTanpaSpasi !== '' && (
+            $passwordBesar === $namaTanpaSpasi
+            || (strlen($namaTanpaSpasi) >= 4 && str_contains($passwordBesar, $namaTanpaSpasi))
+        );
+
+        if ($samaDenganNama) {
+            $pesanError = 'Password tidak boleh sama dengan atau mengandung user name';
+        }
+
+        return $pesanError;
+    }
+
+    public function cekPasswordPernahDipakai(tbl_user $user, string $passwordBaru): bool
+    {
+        $jumlahRiwayat = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sandi_riwayat_jumlah');
+
+        if ($jumlahRiwayat <= 0) {
+            return false;
+        }
+
+        $pernahDipakai = Hash::check($passwordBaru, $user->password);
+
+        if (!$pernahDipakai) {
+            $hashRiwayat = RiwayatPassword::where('kd_user', $user->kd_user)
+                ->orderByDesc('id_riwayat_password')
+                ->limit($jumlahRiwayat)
+                ->pluck('password_hash');
+
+            foreach ($hashRiwayat as $hashLama) {
+                if (Hash::check($passwordBaru, $hashLama)) {
+                    $pernahDipakai = true;
+                    break;
+                }
+            }
+        }
+
+        return $pernahDipakai;
+    }
+
+    public function createRiwayatPassword(string $kdUser, string $hashPassword, string $alasan, string $namaPelaku): void
+    {
+        RiwayatPassword::create([
+            'kd_user'       => $kdUser,
+            'password_hash' => $hashPassword,
+            'alasan'        => $alasan,
+        ] + $this->auditFieldsBaru($namaPelaku) + $this->deviceFields());
+
+        $idDipertahankan = RiwayatPassword::where('kd_user', $kdUser)
+            ->orderByDesc('id_riwayat_password')
+            ->limit(self::BATAS_SIMPAN_RIWAYAT)
+            ->pluck('id_riwayat_password');
+
+        RiwayatPassword::where('kd_user', $kdUser)
+            ->whereNotIn('id_riwayat_password', $idDipertahankan)
+            ->delete();
+    }
+
+    public function getPasswordAcak(): string
+    {
+        $hurufBesar = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $hurufKecil = 'abcdefghijkmnpqrstuvwxyz';
+        $angka      = '23456789';
+        $simbol     = '@#$%&*!?';
+        $semua      = $hurufBesar . $hurufKecil . $angka . $simbol;
+
+        $karakter = [
+            $hurufBesar[random_int(0, strlen($hurufBesar) - 1)],
+            $hurufKecil[random_int(0, strlen($hurufKecil) - 1)],
+            $angka[random_int(0, strlen($angka) - 1)],
+            $simbol[random_int(0, strlen($simbol) - 1)],
+        ];
+
+        while (count($karakter) < 12) {
+            $karakter[] = $semua[random_int(0, strlen($semua) - 1)];
+        }
+
+        for ($i = count($karakter) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$karakter[$i], $karakter[$j]] = [$karakter[$j], $karakter[$i]];
+        }
+
+        $passwordAcak = implode('', $karakter);
+
+        return $passwordAcak;
+    }
+}

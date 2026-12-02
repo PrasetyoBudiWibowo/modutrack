@@ -16,6 +16,8 @@ use App\Http\Controllers\API\ImportDivisiController;
 use App\Http\Controllers\API\ExportDivisiController;
 use App\Http\Controllers\API\ImportDepartemenController;
 use App\Http\Controllers\API\ExportDepartemenController;
+use App\Http\Controllers\API\UserBaruController;
+use App\Http\Controllers\API\PasswordUserController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -26,6 +28,9 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     Route::get('/check-session', [AuthController::class, 'checkSession']);
 
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::post('/ganti-password', [PasswordUserController::class, 'updatePasswordSendiri'])->middleware('throttle:5,1');
 
     Route::prefix('users')->middleware('auth:sanctum')->group(function () {
         Route::get('/all-user', [UserController::class, 'getAllUser']);
@@ -73,6 +78,8 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/cabut-blokir', [UserManagementController::class, 'cabutBlokir']);
         Route::get('/levels', [UserManagementController::class, 'levels']);
         Route::post('/update', [UserManagementController::class, 'ubah']);
+        Route::post('/buat', [UserBaruController::class, 'createUserBaru']);
+        Route::post('/reset-password', [PasswordUserController::class, 'updatePasswordReset']);
     });
 
     Route::prefix('import/divisi')->middleware('level:1')->group(function () {
@@ -161,5 +168,5 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
 });
 
 
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-Route::get('/level-user', [AuthController::class, 'getLevelUser']);
+// Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+// Route::get('/level-user', [AuthController::class, 'getLevelUser']);

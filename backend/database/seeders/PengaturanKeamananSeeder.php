@@ -1,0 +1,45 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\PengaturanKeamanan;
+use Illuminate\Database\Seeder;
+
+class PengaturanKeamananSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $now = now('Asia/Jakarta');
+
+        $daftar = [
+            ['login_maks_gagal', '5', 'ANGKA', 1, 20, 'LOGIN', 'Maksimal gagal login', 'Jumlah gagal login berturut-turut sebelum akun dikunci sementara untuk IP tersebut.'],
+            ['login_menit_kunci', '15', 'ANGKA', 1, 1440, 'LOGIN', 'Lama kunci login (menit)', 'Lama login dikunci setelah gagal berturut-turut.'],
+            ['login_ip_beda_kunci_akun', '3', 'ANGKA', 2, 20, 'LOGIN', 'Jumlah IP berbeda untuk kunci akun', 'Jika gagal login datang dari sejumlah IP berbeda ini, akun dikunci dari semua IP.'],
+            ['login_kunci_ke_suspend', '3', 'ANGKA', 0, 20, 'LOGIN', 'Jumlah kunci sebelum suspend otomatis', 'Setelah dikunci sebanyak ini dalam 24 jam, akun disuspend otomatis. Isi 0 untuk mematikan.'],
+            ['login_menit_suspend', '1440', 'ANGKA', 5, 43200, 'LOGIN', 'Lama suspend otomatis (menit)', 'Lama akun disuspend ketika suspend otomatis berjalan.'],
+            ['sesi_menit_user', '30', 'ANGKA', 5, 1440, 'SESI', 'Batas tidak aktif user (menit)', 'Sesi berakhir jika user tidak beraktivitas selama ini.'],
+            ['sesi_menit_super_admin', '30', 'ANGKA', 5, 1440, 'SESI', 'Batas tidak aktif super admin (menit)', 'Sesi super admin berakhir jika tidak beraktivitas selama ini.'],
+            ['sesi_jam_maks', '12', 'ANGKA', 1, 72, 'SESI', 'Umur maksimal sesi (jam)', 'Sesi berakhir paksa setelah selama ini sejak login, walaupun aktif.'],
+            ['sandi_riwayat_jumlah', '5', 'ANGKA', 0, 12, 'SANDI', 'Jumlah password lama yang tidak boleh dipakai ulang', 'User tidak boleh memakai lagi password yang termasuk dalam sekian password terakhirnya. Isi 0 untuk mematikan.'],
+            ['sandi_wajib_ganti_pertama', 'TIDAK', 'YA_TIDAK', null, null, 'SANDI', 'Wajib ganti sandi saat login pertama', 'Jika YA, user baru dan user yang sandinya direset wajib mengganti sandi sebelum memakai sistem.'],
+        ];
+
+        foreach ($daftar as [$kunci, $nilai, $tipe, $min, $maks, $kelompok, $judul, $keterangan]) {
+            PengaturanKeamanan::firstOrCreate(
+                ['kunci' => $kunci],
+                [
+                    'nilai'       => $nilai,
+                    'tipe'        => $tipe,
+                    'nilai_min'   => $min,
+                    'nilai_maks'  => $maks,
+                    'kelompok'    => $kelompok,
+                    'judul'       => $judul,
+                    'keterangan'  => $keterangan,
+                    'tgl_input'   => $now->toDateString(),
+                    'waktu_input' => $now->format('H:i:s'),
+                    'user_input'  => 'SISTEM',
+                ]
+            );
+        }
+    }
+}
