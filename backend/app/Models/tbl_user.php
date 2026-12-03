@@ -23,6 +23,7 @@ class tbl_user extends Authenticatable
         'password',
         'wajib_ganti_password',
         'tgl_ganti_password',
+        'tgl_kadaluarsa_password',
         'status_user',
         'blokir',
         'level_user_id',

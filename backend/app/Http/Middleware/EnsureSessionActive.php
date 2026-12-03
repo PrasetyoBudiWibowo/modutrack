@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Service\KebijakanPasswordService;
 use App\Service\SesiService;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,7 +15,10 @@ class EnsureSessionActive
         'api/check-session',
     ];
 
-    public function __construct(private SesiService $sesiService) {}
+    public function __construct(
+        private SesiService $sesiService,
+        private KebijakanPasswordService $kebijakanPassword,
+    ) {}
 
     public function handle(Request $request, Closure $next)
     {
@@ -42,11 +46,16 @@ class EnsureSessionActive
             return response()->json(['status' => false, 'message' => $statusSesi['message']], 401);
         }
 
-        if ($user->wajib_ganti_password === 'YA' && !$request->is(self::RUTE_BOLEH_SAAT_WAJIB_GANTI)) {
+        $wajibGanti         = $user->wajib_ganti_password === 'YA';
+        $passwordKadaluarsa = $this->kebijakanPassword->cekPasswordKadaluarsa($user);
+
+        if (($wajibGanti || $passwordKadaluarsa) && !$request->is(self::RUTE_BOLEH_SAAT_WAJIB_GANTI)) {
             return response()->json([
                 'status'  => false,
                 'code'    => 'WAJIB_GANTI_PASSWORD',
-                'message' => 'Anda wajib mengganti password terlebih dahulu',
+                'message' => $passwordKadaluarsa && !$wajibGanti
+                    ? 'Password Anda telah kadaluarsa, silakan ganti password'
+                    : 'Anda wajib mengganti password terlebih dahulu',
             ], 403);
         }
 

@@ -21,6 +21,8 @@ class PengaturanKeamananSeeder extends Seeder
             ['sesi_menit_super_admin', '30', 'ANGKA', 5, 1440, 'SESI', 'Batas tidak aktif super admin (menit)', 'Sesi super admin berakhir jika tidak beraktivitas selama ini.'],
             ['sesi_jam_maks', '12', 'ANGKA', 1, 72, 'SESI', 'Umur maksimal sesi (jam)', 'Sesi berakhir paksa setelah selama ini sejak login, walaupun aktif.'],
             ['sandi_riwayat_jumlah', '5', 'ANGKA', 0, 12, 'SANDI', 'Jumlah password lama yang tidak boleh dipakai ulang', 'User tidak boleh memakai lagi password yang termasuk dalam sekian password terakhirnya. Isi 0 untuk mematikan.'],
+            ['sandi_riwayat_simpan', '12', 'ANGKA', 0, 24, 'SANDI', 'Jumlah riwayat password yang disimpan per user', 'Riwayat yang lebih lama dari jumlah ini dihapus otomatis dari tabel. Jumlah ini tidak boleh lebih kecil dari jumlah password yang tidak boleh dipakai ulang.'],
+            ['sandi_kadaluarsa_hari', '90', 'ANGKA', 0, 365, 'SANDI', 'Masa berlaku password (hari)', 'Setelah sekian hari sejak password diganti, user wajib menggantinya. Isi 0 untuk mematikan kadaluarsa password.'],
             ['sandi_wajib_ganti_pertama', 'TIDAK', 'YA_TIDAK', null, null, 'SANDI', 'Wajib ganti sandi saat login pertama', 'Jika YA, user baru dan user yang sandinya direset wajib mengganti sandi sebelum memakai sistem.'],
         ];
 

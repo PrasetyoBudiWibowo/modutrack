@@ -46,8 +46,6 @@ export type UserLevel = {
 
 export type UpdateUserInput = {
   level_user_id: number;
-  password: string;
-  password_confirmation: string;
   foto: File | null;
   hapus_foto: boolean;
 };
@@ -103,11 +101,6 @@ export const updateUser = async (kd_user: string, data: UpdateUserInput) => {
   const form = new FormData();
   form.append("kd_user", kd_user);
   form.append("level_user_id", String(data.level_user_id));
-
-  if (data.password) {
-    form.append("password", data.password);
-    form.append("password_confirmation", data.password_confirmation);
-  }
 
   if (data.foto) form.append("foto", data.foto);
   form.append("hapus_foto", data.hapus_foto ? "1" : "0");

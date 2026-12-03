@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Helper\AppLogger;
 use App\Models\tbl_level_user;
 use App\Models\tbl_user;
+use App\Service\KebijakanPasswordService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -36,7 +37,7 @@ class BuatSuperAdminCommand extends Command
         return $kdUser;
     }
 
-    public function handle(): int
+    public function handle(KebijakanPasswordService $kebijakanPassword): int
     {
         $log = AppLogger::getLogger('BUAT-SUPER-ADMIN');
 
@@ -105,16 +106,17 @@ class BuatSuperAdminCommand extends Command
             $sekarang = now('Asia/Jakarta');
 
             tbl_user::create([
-                'kd_user'              => $this->generateKdUser(),
-                'user_name'            => $userName,
-                'password'             => Hash::make($passwordBaru),
-                'wajib_ganti_password' => 'TIDAK',
-                'tgl_ganti_password'   => $sekarang->toDateString(),
-                'status_user'          => 'ACTIVE',
-                'blokir'               => 'TIDAK',
-                'level_user_id'        => self::LEVEL_SUPER_ADMIN_ID,
-                'tgl_input'            => $sekarang->toDateString(),
-                'waktu_input'          => $sekarang->format('H:i:s'),
+                'kd_user'                 => $this->generateKdUser(),
+                'user_name'               => $userName,
+                'password'                => Hash::make($passwordBaru),
+                'wajib_ganti_password'    => 'TIDAK',
+                'tgl_ganti_password'      => $sekarang->toDateString(),
+                'tgl_kadaluarsa_password' => $kebijakanPassword->getTglKadaluarsaPassword(),
+                'status_user'             => 'ACTIVE',
+                'blokir'                  => 'TIDAK',
+                'level_user_id'           => self::LEVEL_SUPER_ADMIN_ID,
+                'tgl_input'               => $sekarang->toDateString(),
+                'waktu_input'             => $sekarang->format('H:i:s'),
             ]);
 
             DB::commit();

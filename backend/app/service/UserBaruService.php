@@ -81,17 +81,18 @@ class UserBaruService
             $kdUserBaru   = $this->generateKdUserBaru();
 
             tbl_user::create([
-                'kd_user'              => $kdUserBaru,
-                'user_name'            => $userName,
-                'email'                => $data['email'] ?? null,
-                'password'             => $hashPassword,
-                'wajib_ganti_password' => $wajibGanti ? 'YA' : 'TIDAK',
-                'tgl_ganti_password'   => $sekarang->toDateString(),
-                'status_user'          => 'ACTIVE',
-                'blokir'               => 'TIDAK',
-                'level_user_id'        => $levelId,
-                'tgl_input'            => $sekarang->toDateString(),
-                'waktu_input'          => $sekarang->format('H:i:s'),
+                'kd_user'                 => $kdUserBaru,
+                'user_name'               => $userName,
+                'email'                   => $data['email'] ?? null,
+                'password'                => $hashPassword,
+                'wajib_ganti_password'    => $wajibGanti ? 'YA' : 'TIDAK',
+                'tgl_ganti_password'      => $sekarang->toDateString(),
+                'tgl_kadaluarsa_password' => $wajibGanti ? null : $this->kebijakanPassword->getTglKadaluarsaPassword(),
+                'status_user'             => 'ACTIVE',
+                'blokir'                  => 'TIDAK',
+                'level_user_id'           => $levelId,
+                'tgl_input'               => $sekarang->toDateString(),
+                'waktu_input'             => $sekarang->format('H:i:s'),
             ]);
 
             $this->kebijakanPassword->createRiwayatPassword($kdUserBaru, $hashPassword, 'BUAT', $actor->user_name);

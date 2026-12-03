@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import Swal from "sweetalert2";
+import SearchSelect from "@/src/components/ui/common/SearchSelect";
 import Toolbar from "@/src/components/data-table/toolbar";
 import { DataTable } from "@/src/components/data-table/data-table";
 import { userColumns } from "@/src/components/data-table/columns/user/userColumns";
@@ -9,6 +11,8 @@ import ModalBlokirUser from "@/src/components/ui/user/modal/ModalBlokirUser";
 import ModalCabutBlokir from "@/src/components/ui/user/modal/ModalCabutBlokir";
 import ModalRiwayatBlokir from "@/src/components/ui/user/modal/ModalRiwayatBlokir";
 import ModalEditUser from "@/src/components/ui/user/modal/ModalEditUser";
+import ModalCreateUser from "@/src/components/ui/user/modal/ModalCreateUser";
+import ModalResetPassword from "@/src/components/ui/user/modal/ModalResetPassword";
 import {
   aktifkanUser,
   getManagedUsers,
@@ -18,12 +22,21 @@ import {
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { getUserState, type UserState } from "@/src/lib/userStatus";
 
+const STATUS_OPTIONS = [
+  { value: "AKTIF", label: "Aktif" },
+  { value: "NONAKTIF", label: "Nonaktif" },
+  { value: "SUSPEND", label: "Suspend" },
+  { value: "DIBLOKIR", label: "Diblokir" },
+];
+
 export default function UsersPage() {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<"" | UserState>("");
   const [editTarget, setEditTarget] = useState<ManagedUser | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
 
   const [blokirTarget, setBlokirTarget] = useState<ManagedUser | null>(null);
   const [cabutTarget, setCabutTarget] = useState<ManagedUser | null>(null);
@@ -114,6 +127,7 @@ export default function UsersPage() {
         onCabut: setCabutTarget,
         onRiwayat: setRiwayatTarget,
         onEdit: setEditTarget,
+        onResetPassword: setResetTarget,
       }),
     [handleToggleStatus],
   );
@@ -146,6 +160,22 @@ export default function UsersPage() {
         />
       )}
 
+      {showCreate && (
+        <ModalCreateUser
+          onClose={() => setShowCreate(false)}
+          onSuccess={loadUsers}
+        />
+      )}
+
+      {resetTarget && (
+        <ModalResetPassword
+          key={resetTarget.user_name}
+          user={resetTarget}
+          onClose={() => setResetTarget(null)}
+          onSuccess={loadUsers}
+        />
+      )}
+
       {editTarget && (
         <ModalEditUser
           key={editTarget.user_name}
@@ -158,7 +188,8 @@ export default function UsersPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Pengaturan User</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Nonaktifkan, blokir, dan pantau status user
+          Tambah user, reset password, nonaktifkan, blokir, dan pantau status
+          user
         </p>
       </div>
 
@@ -168,16 +199,23 @@ export default function UsersPage() {
         totalData={filteredData.length}
         loading={loading}
         onRefresh={loadUsers}>
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value as "" | UserState)}
-          className="min-w-[160px] rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100">
-          <option value="">Semua Status</option>
-          <option value="AKTIF">Aktif</option>
-          <option value="NONAKTIF">Nonaktif</option>
-          <option value="SUSPEND">Suspend</option>
-          <option value="DIBLOKIR">Diblokir</option>
-        </select>
+        <button
+          type="button"
+          onClick={() => setShowCreate(true)}
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+          <Plus size={18} />
+          <span>Tambah User</span>
+        </button>
+
+        <div className="min-w-[180px]">
+          <SearchSelect
+            id="filter-status-user"
+            options={STATUS_OPTIONS}
+            value={filterStatus}
+            onChange={(v) => setFilterStatus(v as "" | UserState)}
+            placeholder="Semua Status"
+          />
+        </div>
       </Toolbar>
 
       <DataTable

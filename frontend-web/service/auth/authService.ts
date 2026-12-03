@@ -1,5 +1,4 @@
 import api from "@/service/api";
-import axios from "axios";
 
 export type SessionUser = {
   user_name: string;
@@ -7,6 +6,7 @@ export type SessionUser = {
   level_user: string | null;
   img_user: string | null;
   format_img_user: string | null;
+  wajib_ganti_password?: boolean;
 };
 
 export type CheckSessionResponse = {

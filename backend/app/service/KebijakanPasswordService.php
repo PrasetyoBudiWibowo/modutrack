@@ -5,6 +5,8 @@ namespace App\Service;
 use App\Models\RiwayatPassword;
 use App\Models\tbl_user;
 use App\Service\Concerns\GeneratesAuditData;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -12,8 +14,6 @@ use Illuminate\Validation\Rules\Password;
 class KebijakanPasswordService
 {
     use GeneratesAuditData;
-
-    private const BATAS_SIMPAN_RIWAYAT = 12;
 
     public function __construct(private PengaturanKeamananService $pengaturanKeamanan) {}
 
@@ -93,14 +93,73 @@ class KebijakanPasswordService
             'alasan'        => $alasan,
         ] + $this->auditFieldsBaru($namaPelaku) + $this->deviceFields());
 
+        $this->hapusRiwayatPasswordKelebihan($kdUser);
+    }
+
+    public function getBatasSimpanRiwayatPassword(): int
+    {
+        $jumlahSimpan = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sandi_riwayat_simpan');
+        $jumlahCek    = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sandi_riwayat_jumlah');
+
+        // Riwayat yang disimpan tidak boleh lebih sedikit dari yang dipakai untuk pengecekan
+        $batasSimpan = max($jumlahSimpan, $jumlahCek);
+
+        return $batasSimpan;
+    }
+
+    public function hapusRiwayatPasswordKelebihan(string $kdUser): int
+    {
+        $batasSimpan = $this->getBatasSimpanRiwayatPassword();
+
         $idDipertahankan = RiwayatPassword::where('kd_user', $kdUser)
             ->orderByDesc('id_riwayat_password')
-            ->limit(self::BATAS_SIMPAN_RIWAYAT)
+            ->limit($batasSimpan)
             ->pluck('id_riwayat_password');
 
-        RiwayatPassword::where('kd_user', $kdUser)
+        $jumlahDihapus = RiwayatPassword::where('kd_user', $kdUser)
             ->whereNotIn('id_riwayat_password', $idDipertahankan)
             ->delete();
+
+        return $jumlahDihapus;
+    }
+
+    public function hapusRiwayatPasswordKelebihanSemuaUser(): int
+    {
+        $batasSimpan = $this->getBatasSimpanRiwayatPassword();
+
+        $jumlahDihapus = DB::delete(
+            'DELETE FROM riwayat_password WHERE id_riwayat_password IN ('
+                . 'SELECT id_riwayat_password FROM ('
+                . 'SELECT id_riwayat_password, ROW_NUMBER() OVER (PARTITION BY kd_user ORDER BY id_riwayat_password DESC) AS urutan '
+                . 'FROM riwayat_password) AS riwayat_urut WHERE riwayat_urut.urutan > ?)',
+            [$batasSimpan]
+        );
+
+        return $jumlahDihapus;
+    }
+
+    public function getTglKadaluarsaPassword(): ?string
+    {
+        $batasHari = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sandi_kadaluarsa_hari');
+
+        $tglKadaluarsa = $batasHari > 0
+            ? now('Asia/Jakarta')->addDays($batasHari)->toDateString()
+            : null;
+
+        return $tglKadaluarsa;
+    }
+
+    public function cekPasswordKadaluarsa(tbl_user $user): bool
+    {
+        $batasHari = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sandi_kadaluarsa_hari');
+        $kadaluarsa = false;
+
+        if ($batasHari > 0 && $user->tgl_kadaluarsa_password) {
+            $tglKadaluarsa = Carbon::parse($user->tgl_kadaluarsa_password)->toDateString();
+            $kadaluarsa    = now('Asia/Jakarta')->toDateString() > $tglKadaluarsa;
+        }
+
+        return $kadaluarsa;
     }
 
     public function getPasswordAcak(): string

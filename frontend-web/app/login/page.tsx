@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import AuthCard from "../components/AuthCard";
 import api from "@/service/api";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
@@ -41,6 +40,11 @@ export default function LoginPage() {
         const res = await checkSession();
 
         if (res.status === "authenticated" && res.user) {
+          if (res.user.wajib_ganti_password) {
+            router.replace("/ganti-password");
+            return;
+          }
+
           const path = await resolvePostLoginPath(res.user.level_user_id);
 
           await Swal.fire({
@@ -107,6 +111,19 @@ export default function LoginPage() {
       }
 
       localStorage.setItem("token", res.data.token);
+
+      if (res.data.user.wajib_ganti_password) {
+        await Swal.fire({
+          icon: "info",
+          title: "Ganti password",
+          text: "Anda wajib mengganti password terlebih dahulu.",
+          confirmButtonText: "OK",
+        });
+
+        setDataInput(initialState);
+        router.replace("/ganti-password");
+        return;
+      }
 
       const path = await resolvePostLoginPath(res.data.user.level_user_id);
 
@@ -212,12 +229,9 @@ export default function LoginPage() {
         </button>
       </form>
 
-      {/* REGISTER */}
-      <p className="text-sm text-center mt-4">
-        Belum punya akun?{" "}
-        <Link href="/register" className="text-blue-500 hover:underline">
-          Register
-        </Link>
+      {/* BANTUAN */}
+      <p className="text-sm text-center mt-4 text-gray-500">
+        Lupa password? Hubungi administrator.
       </p>
     </AuthCard>
   );

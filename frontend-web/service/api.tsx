@@ -29,6 +29,14 @@ api.interceptors.response.use(
         }
       }
       if (error.response?.status === 403) {
+        // User wajib mengganti password: arahkan ke halaman ganti password
+        if (error.response.data?.code === "WAJIB_GANTI_PASSWORD") {
+          if (window.location.pathname !== "/ganti-password") {
+            window.location.href = "/ganti-password";
+          }
+          return Promise.reject(error);
+        }
+
         Swal.fire({
           icon: "error",
           title: "Akses ditolak",

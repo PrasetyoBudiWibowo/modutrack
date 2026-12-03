@@ -59,9 +59,10 @@ class PasswordUserService
             $hashBaru = Hash::make($data['password_baru']);
 
             $user->update([
-                'password'             => $hashBaru,
-                'wajib_ganti_password' => 'TIDAK',
-                'tgl_ganti_password'   => now('Asia/Jakarta')->toDateString(),
+                'password'                => $hashBaru,
+                'wajib_ganti_password'    => 'TIDAK',
+                'tgl_ganti_password'      => now('Asia/Jakarta')->toDateString(),
+                'tgl_kadaluarsa_password' => $this->kebijakanPassword->getTglKadaluarsaPassword(),
             ]);
 
             $this->kebijakanPassword->createRiwayatPassword($user->kd_user, $hashBaru, 'GANTI', $user->user_name);
@@ -136,9 +137,10 @@ class PasswordUserService
             $hashBaru = Hash::make($passwordSementara);
 
             $target->update([
-                'password'             => $hashBaru,
-                'wajib_ganti_password' => 'YA',
-                'tgl_ganti_password'   => null,
+                'password'                => $hashBaru,
+                'wajib_ganti_password'    => 'YA',
+                'tgl_ganti_password'      => null,
+                'tgl_kadaluarsa_password' => null,
             ]);
 
             $this->kebijakanPassword->createRiwayatPassword($target->kd_user, $hashBaru, 'RESET', $actor->user_name);

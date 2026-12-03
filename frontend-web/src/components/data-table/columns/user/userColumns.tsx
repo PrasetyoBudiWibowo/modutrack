@@ -7,6 +7,7 @@ import {
   ArrowUpDown,
   Ban,
   History,
+  KeyRound,
   ShieldCheck,
   UserCheck,
   UserX,
@@ -25,14 +26,8 @@ interface Props {
   onBlokir: (item: ManagedUser) => void;
   onCabut: (item: ManagedUser) => void;
   onRiwayat: (item: ManagedUser) => void;
-}
-
-interface Props {
-  onToggleStatus: (item: ManagedUser) => void;
-  onBlokir: (item: ManagedUser) => void;
-  onCabut: (item: ManagedUser) => void;
-  onRiwayat: (item: ManagedUser) => void;
   onEdit: (item: ManagedUser) => void;
+  onResetPassword: (item: ManagedUser) => void;
 }
 
 const BADGE: Record<UserState, { label: string; className: string }> = {
@@ -48,6 +43,7 @@ export const userColumns = ({
   onCabut,
   onRiwayat,
   onEdit,
+  onResetPassword,
 }: Props): ColumnDef<ManagedUser>[] => [
   {
     id: "no",
@@ -159,6 +155,13 @@ export const userColumns = ({
             </span>
           ) : (
             <>
+              <button
+                onClick={() => onResetPassword(u)}
+                title="Reset password"
+                className="rounded-lg p-1.5 text-amber-500 transition hover:bg-amber-50">
+                <KeyRound size={18} />
+              </button>
+
               {!blocked && (
                 <button
                   onClick={() => onToggleStatus(u)}

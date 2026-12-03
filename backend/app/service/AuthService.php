@@ -27,6 +27,7 @@ class AuthService
         private PercobaanLoginService $percobaanLogin,
         private SesiService $sesiService,
         private PengaturanKeamananService $pengaturanKeamanan,
+        private KebijakanPasswordService $kebijakanPassword,
     ) {}
 
     private function generateKdHistoryLogin(): string
@@ -122,6 +123,8 @@ class AuthService
 
             $this->percobaanLogin->createPercobaanLogin($user->user_name, $user->kd_user, $alamatIp, 'BERHASIL');
 
+            $passwordKadaluarsa = $this->kebijakanPassword->cekPasswordKadaluarsa($user);
+
             $tokenLogin = $this->sesiService->createTokenSesi($user);
 
             $log->info("=== BERHASIL LOGIN === " . $user->user_name);
@@ -134,7 +137,8 @@ class AuthService
                     'level_user_id'        => $user->level_user_id,
                     'img_user'             => $user->img_user,
                     'format_img_user'      => $user->format_img_user,
-                    'wajib_ganti_password' => $user->wajib_ganti_password === 'YA',
+                    'wajib_ganti_password' => $user->wajib_ganti_password === 'YA' || $passwordKadaluarsa,
+                    'password_kadaluarsa'  => $passwordKadaluarsa,
                     'level_user'           => [['level_user' => $user->level->level_user]],
                 ],
             ];
@@ -159,15 +163,20 @@ class AuthService
             return $hasil;
         }
 
+        $passwordKadaluarsa = $this->kebijakanPassword->cekPasswordKadaluarsa($user);
+
         $hasil = [
             'status' => true,
             'data'   => [
                 'user_name'            => $user->user_name,
+                'level_user_id'        => $user->level_user_id,
+                'level_user'           => $user->level->level_user ?? null,
                 'img_user'             => $user->img_user,
                 'format_img_user'      => $user->format_img_user,
                 'status_user'          => $user->status_user,
                 'blokir'               => $user->blokir,
-                'wajib_ganti_password' => $user->wajib_ganti_password === 'YA',
+                'wajib_ganti_password' => $user->wajib_ganti_password === 'YA' || $passwordKadaluarsa,
+                'password_kadaluarsa'  => $passwordKadaluarsa,
                 'tidak_aktif_detik'    => $statusSesi['tidak_aktif_detik'],
             ],
         ];

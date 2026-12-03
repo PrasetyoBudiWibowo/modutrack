@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Menu, ChevronDown, LogOut, User } from "lucide-react";
+import { Menu, ChevronDown, KeyRound, LogOut, User } from "lucide-react";
 import Swal from "sweetalert2";
 import api from "@/service/api";
 import { useAuthStore } from "@/src/store/auth/authStore";
@@ -221,11 +221,21 @@ export default function AppLayout({ children, menuItems, title }: Props) {
             </button>
 
             {openProfile && (
-              <div className="absolute right-0 z-50 mt-2 w-40 overflow-hidden rounded-lg border bg-white shadow-lg">
+              <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-lg border bg-white shadow-lg">
                 <button
                   onClick={() => router.push("/profile")}
                   className="w-full px-4 py-2 text-left transition hover:bg-gray-100">
                   Profile
+                </button>
+
+                <button
+                  onClick={() => {
+                    setOpenProfile(false);
+                    router.push("/ganti-password");
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-2 text-left transition hover:bg-gray-100">
+                  <KeyRound size={16} />
+                  Ganti Password
                 </button>
 
                 <button

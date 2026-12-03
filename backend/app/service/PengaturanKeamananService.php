@@ -19,6 +19,8 @@ class PengaturanKeamananService
         'sesi_menit_super_admin'    => '30',
         'sesi_jam_maks'             => '12',
         'sandi_riwayat_jumlah'      => '5',
+        'sandi_riwayat_simpan'      => '12',
+        'sandi_kadaluarsa_hari'     => '90',
         'sandi_wajib_ganti_pertama' => 'TIDAK',
     ];
 

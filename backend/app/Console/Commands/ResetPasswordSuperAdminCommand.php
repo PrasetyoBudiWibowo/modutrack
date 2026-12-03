@@ -6,6 +6,7 @@ use App\Helper\AppLogger;
 use App\Models\PercobaanLogin;
 use App\Models\tbl_user;
 use App\Models\UserBlokir;
+use App\Service\KebijakanPasswordService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +19,7 @@ class ResetPasswordSuperAdminCommand extends Command
 
     protected $description = 'Reset darurat password super admin (hanya bisa dijalankan dari server)';
 
-    public function handle(): int
+    public function handle(KebijakanPasswordService $kebijakanPassword): int
     {
         $log = AppLogger::getLogger('RESET-PASSWORD-SUPER-ADMIN');
 
@@ -65,9 +66,11 @@ class ResetPasswordSuperAdminCommand extends Command
             DB::beginTransaction();
 
             $superAdmin->update([
-                'password'    => Hash::make($passwordBaru),
-                'status_user' => 'ACTIVE',
-                'blokir'      => 'TIDAK',
+                'password'                => Hash::make($passwordBaru),
+                'status_user'             => 'ACTIVE',
+                'blokir'                  => 'TIDAK',
+                'tgl_ganti_password'      => now('Asia/Jakarta')->toDateString(),
+                'tgl_kadaluarsa_password' => $kebijakanPassword->getTglKadaluarsaPassword(),
             ]);
 
             UserBlokir::where('kd_user', $superAdmin->kd_user)
