@@ -20,6 +20,7 @@ use App\Http\Controllers\API\UserBaruController;
 use App\Http\Controllers\API\PasswordUserController;
 use App\Http\Controllers\API\KelolaPengaturanKeamananController;
 use App\Http\Controllers\API\KebijakanPasswordController;
+use App\Http\Controllers\API\LevelJabatanController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -175,6 +176,16 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
             ->where('kdDepartemen', '[A-Za-z0-9-]+');
         Route::patch('/{kdDepartemen}/toggle-status', [DepartemenController::class, 'toggleStatusDepartemen'])->middleware('izin:departemen,hapus,hrd')
             ->where('kdDepartemen', '[A-Za-z0-9-]+');
+    });
+
+    Route::prefix('level-jabatan')->group(function () {
+        Route::get('/', [LevelJabatanController::class, 'getAllLevelJabatan'])->middleware('izin:level-jabatan,lihat,hrd');
+
+        Route::post('/create', [LevelJabatanController::class, 'createLevelJabatan'])->middleware('izin:level-jabatan,insert,hrd');
+        Route::put('/{kdLevelJabatan}', [LevelJabatanController::class, 'updateLevelJabatan'])->middleware('izin:level-jabatan,edit,hrd')
+            ->where('kdLevelJabatan', '[A-Za-z0-9-]+');
+        Route::patch('/{kdLevelJabatan}/toggle-status', [LevelJabatanController::class, 'toggleStatusLevelJabatan'])->middleware('izin:level-jabatan,hapus,hrd')
+            ->where('kdLevelJabatan', '[A-Za-z0-9-]+');
     });
 });
 
