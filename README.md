@@ -1,14 +1,14 @@
 # 🚀 Modutrack
 
-Fullstack application built with **Laravel 11 (API)**, **Next.js (Web)**, and **React Native (Mobile)**.
+Aplikasi fullstack yang dibangun dengan **Laravel 11 (API)**, **Next.js (Web)**, dan **React Native (Mobile)**.
 
 ---
 
-# 📌 Overview
+# 📌 Gambaran Umum
 
-Modutrack is a fullstack system designed to manage users, modules, and activity tracking across web and mobile platforms.
+Modutrack adalah sistem fullstack untuk mengelola user, module, data master HRD, dan pelacakan aktivitas di platform web dan mobile.
 
-This project uses a multi-platform architecture:
+Proyek ini memakai arsitektur multi-platform:
 
 - 🔧 Backend API: Laravel 11 + Sanctum
 - 🌐 Frontend Web: Next.js 16 + TypeScript
@@ -17,153 +17,319 @@ This project uses a multi-platform architecture:
 
 ---
 
-# 🏗️ Project Structure
+# 🏗️ Struktur Proyek
 
 ```bash
 modutrack/
 ├── backend/           # Laravel API
 ├── frontend-web/      # Next.js Web
 ├── frontend-mobile/   # React Native Expo
+```
 
+---
 
-⚙️ Tech Stack
-🔧 Backend
-Laravel 11
-PHP 8.2+
-Laravel
-PostgreSQL
-REST API Authentication
+# ⚙️ Tech Stack
 
-🌐 Frontend Web
-Next.js
-React
-TypeScript
-Tailwind CSS
-Axios
-SweetAlert2
+## 🔧 Backend
 
-📱 Frontend Mobile
-React Native
-Expo
-Expo Router
-Axios
+- Laravel 11
+- PHP 8.2+
+- PostgreSQL
+- Laravel Sanctum
+- PhpSpreadsheet (import dan export Excel)
+- DomPDF (export PDF)
 
-🔐 Authentication Flow
+## 🌐 Frontend Web
 
-Authentication uses:
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Axios
+- Zustand
+- SweetAlert2
+- Lucide React
 
-Laravel Sanctum Token
-Protected API Route
-Auto Session Check
-Auto Logout Session Timeout
-Multi Login Protection
+## 📱 Frontend Mobile
 
-🔥 Current Features
-✅ Completed
-Backend API
-Login API
-Register API
-Check Session API
-Logout API
-User Authentication with Sanctum
-Session Timeout Validation
-Auto Delete Expired Token
-Single Active Login Per User
-Frontend Web
-Login Page
-Register Page
-Dashboard Layout
-Sidebar Navigation
-Navbar
-Route Protection
-Auto Redirect Login
-Session Checker
-Auto Logout when Session Expired
-Modular API Services
+- React Native
+- Expo
+- Expo Router
+- Axios
 
-🔧 Backend Setup (Laravel)
+---
+
+# 🔐 Alur Autentikasi
+
+Autentikasi memakai:
+
+- Token Laravel Sanctum
+- Route API yang diproteksi
+- Pengecekan sesi otomatis
+- Logout otomatis saat sesi berakhir
+- Satu login aktif per user (login baru menghapus token lama)
+- Tidak ada register publik, user baru dibuat oleh admin
+
+---
+
+# 🛡️ Keamanan
+
+Keamanan dibangun bertahap. Aturannya bisa diubah Super Admin lewat menu **Keamanan**, langsung berlaku tanpa restart.
+
+## 🔑 Proteksi Login
+
+- Login dikunci setelah terlalu banyak gagal (per akun dan IP)
+- Akun dikunci dari semua IP bila gagal login datang dari banyak IP berbeda
+- Akun di-suspend otomatis setelah beberapa kali dikunci (Super Admin tidak pernah di-suspend)
+- Pesan error sama untuk user name salah dan password salah
+- Password yang benar tetap ditolak selama akun terkunci
+- Setiap percobaan login disimpan di `tbl_percobaan_login`
+
+## ⏱️ Sesi
+
+- Logout otomatis saat tidak ada aktivitas (batas user dan Super Admin dipisah)
+- Umur maksimal sesi, walaupun user masih aktif
+- Token yang kedaluwarsa dihapus otomatis
+
+## 🔒 Password
+
+- Admin membuat user, password bisa acak atau diketik admin
+- Password sementara hanya ditampilkan sekali
+- User wajib ganti password saat login pertama (bisa diatur)
+- Reset password oleh admin: sesi lama diakhiri dan kunci login dibuka
+- Aturan password bisa diatur: minimal karakter, huruf besar dan kecil, angka, karakter khusus
+- Password tidak boleh sama dengan atau mengandung user name
+- Riwayat password: user tidak boleh memakai ulang N password terakhir
+- Riwayat lama dihapus otomatis agar tabel tidak membengkak
+- Kadaluarsa password: user wajib ganti setelah N hari
+- Aturan dicek server, form di browser hanya membantu user
+- Reset darurat password Super Admin lewat server (perintah artisan)
+
+## 🧾 Audit
+
+- Setiap perubahan pengaturan keamanan disimpan beserta siapa, kapan, dan perangkatnya
+- Tabel baru memakai kolom audit `tgl_input`, `waktu_input`, `user_input` dan kolom perangkat
+
+## ⚙️ Pengaturan Keamanan (menu Keamanan)
+
+| Kelompok | Pengaturan |
+| --- | --- |
+| Login | maksimal gagal login, lama kunci, jumlah IP berbeda, jumlah kunci sebelum suspend, lama suspend |
+| Sesi | batas tidak aktif user, batas tidak aktif Super Admin, umur maksimal sesi |
+| Password | minimal karakter, huruf besar dan kecil, angka, karakter khusus, batas pemakaian ulang, jumlah riwayat disimpan, masa berlaku (hari), wajib ganti saat login pertama |
+
+Fitur lain di menu ini:
+
+- Riwayat perubahan setiap pengaturan
+- Hitung ulang tanggal kadaluarsa password untuk semua user
+
+---
+
+# 🔥 Fitur Saat Ini
+
+## ✅ Selesai
+
+### Backend API
+
+- Login, Check Session, Logout
+- Ganti Password
+- Autentikasi user dengan Sanctum
+- Batas sesi tidak aktif dan umur maksimal sesi
+- Kunci login dan suspend otomatis
+- Buat User dan Reset Password oleh admin
+- Aturan, riwayat, dan kadaluarsa password
+- API Pengaturan Keamanan beserta riwayat perubahan
+- Manajemen Module, Menu, dan Hak Akses
+- Data master Perusahaan, Tipe Perusahaan, Divisi, Departemen
+- Import (preview Excel lalu commit) dan Export (Excel dan PDF) untuk Divisi dan Departemen
+- Data master tidak pernah dihapus, hanya diubah menjadi aktif atau tidak aktif
+
+### Frontend Web
+
+- Halaman Login
+- Halaman Ganti Password (juga dipakai saat user wajib ganti password)
+- Layout Dashboard, Sidebar, Navbar
+- Proteksi route dan redirect otomatis ke login
+- Pengecekan sesi dan logout otomatis
+- Management: Module, Menu, User, Hak Akses, Keamanan
+- HRD: Perusahaan, Divisi, Departemen
+- Service API modular
+
+## 🚧 Berikutnya
+
+- Penjaga halaman admin
+- Pembersihan data percobaan login lama
+- 2FA untuk Super Admin
+- Log akses data
+- Desain akses per perusahaan
+- Jabatan
+
+---
+
+# 🔧 Setup Backend (Laravel)
+
+```bash
 cd backend
+```
 
 Install dependency:
 
+```bash
 composer install
+```
 
-Copy env:
+Salin env:
 
+```bash
 cp .env.example .env
+```
 
 Generate key:
 
+```bash
 php artisan key:generate
+```
 
-Run migration:
+Jalankan migration:
 
+```bash
 php artisan migrate
+```
 
-Run server:
+Jalankan seeder pengaturan keamanan:
 
+```bash
+php artisan db:seed --class=PengaturanKeamananSeeder
+```
+
+Buat Super Admin pertama (password ditanyakan di terminal, maksimal 2 Super Admin):
+
+```bash
+php artisan user:buat-super-admin "NAMA"
+```
+
+Jalankan server:
+
+```bash
 php artisan serve
+```
 
-Backend default URL:
+URL backend bawaan:
 
+```
 http://localhost:8000
-🌐 Frontend Web Setup (Next.js)
+```
+
+Reset darurat password Super Admin (hanya dari server):
+
+```bash
+php artisan user:reset-password-super-admin "NAMA"
+```
+
+---
+
+# 🌐 Setup Frontend Web (Next.js)
+
+```bash
 cd frontend-web
+```
 
 Install dependency:
 
+```bash
 npm install
+```
 
-Run development server:
+Jalankan development server:
 
+```bash
 npm run dev
+```
 
-Frontend URL:
+URL frontend:
 
+```
 http://localhost:3000
-📱 Frontend Mobile Setup (Expo)
+```
+
+---
+
+# 📱 Setup Frontend Mobile (Expo)
+
+```bash
 cd frontend-mobile
+```
 
 Install dependency:
 
+```bash
 npm install
+```
 
-Start Expo:
+Jalankan Expo:
 
+```bash
 npm start
+```
 
-Run Android Emulator:
+Jalankan Android Emulator:
 
-Press "a"
-⚠️ Important Notes
-Android Emulator API URL
+```
+Tekan "a"
+```
 
-If using Android Emulator:
+---
 
+# ⚠️ Catatan Penting
+
+## URL API di Android Emulator
+
+Jika memakai Android Emulator:
+
+```
 http://10.0.2.2:8000
+```
 
-because Android Emulator cannot access localhost.
+karena Android Emulator tidak bisa mengakses localhost.
 
-🔒 Session Timeout
+## 🔒 Batas Waktu Sesi
 
-Session timeout currently implemented:
+- Logout otomatis saat tidak ada aktivitas, batasnya diatur di menu Keamanan
+- Token dihapus dari `personal_access_tokens`
+- Super Admin punya batas tidak aktif sendiri
+- Sesi juga berakhir setelah umur maksimal sesi tercapai
 
-Auto logout after inactivity
-Token automatically deleted from personal_access_tokens
-Super Admin excluded from timeout
-Only inactive user token will be deleted
-🧠 Development Notes
+## 🔑 Aturan Ganti Password
 
-This project follows:
+- Aturan dibaca dari server, jadi daftar centang di form selalu mengikuti pengaturan
+- Aturan baru hanya berlaku untuk password baru, password lama tidak diperiksa ulang
+- Minimal karakter 8 sampai 64
 
-Clean architecture
-Reusable services
-Step-by-step implementation
-Minimal over-engineering
-Modular frontend structure
-📸 Preview
+---
 
-Coming soon...
+# 🧠 Catatan Pengembangan
 
-👨‍💻 Author
+Proyek ini mengikuti:
+
+- Clean architecture
+- Service yang bisa dipakai ulang
+- Implementasi bertahap, langkah demi langkah
+- Tidak over-engineering
+- Struktur frontend modular
+- File terpisah per fitur (service, controller, dan TS service sendiri)
+- Input teks disimpan huruf besar (kecuali email, website, URL, password)
+- Semua pilihan memakai SearchSelect
+- Create dan edit memakai modal terpisah
+- Server selalu menjadi penjaga akhir, frontend hanya membantu user
+
+---
+
+# 📸 Preview
+
+Segera hadir...
+
+---
+
+# 👨‍💻 Author
+
 Prasetyo Budi Wibowo
