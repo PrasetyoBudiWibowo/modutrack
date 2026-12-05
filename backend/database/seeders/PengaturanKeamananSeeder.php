@@ -17,6 +17,7 @@ class PengaturanKeamananSeeder extends Seeder
             ['login_ip_beda_kunci_akun', '3', 'ANGKA', 2, 20, 'LOGIN', 'Jumlah IP berbeda untuk kunci akun', 'Jika gagal login datang dari sejumlah IP berbeda ini, akun dikunci dari semua IP.'],
             ['login_kunci_ke_suspend', '3', 'ANGKA', 0, 20, 'LOGIN', 'Jumlah kunci sebelum suspend otomatis', 'Setelah dikunci sebanyak ini dalam 24 jam, akun disuspend otomatis. Isi 0 untuk mematikan.'],
             ['login_menit_suspend', '1440', 'ANGKA', 5, 43200, 'LOGIN', 'Lama suspend otomatis (menit)', 'Lama akun disuspend ketika suspend otomatis berjalan.'],
+            ['login_hari_simpan_percobaan', '90', 'ANGKA', 7, 3650, 'LOGIN', 'Lama simpan catatan percobaan login (hari)', 'Catatan percobaan login yang lebih lama dari ini dihapus otomatis oleh perintah pembersihan harian. Jangan terlalu pendek karena catatan ini dipakai untuk menghitung kunci dan suspend.'],
             ['sesi_menit_user', '30', 'ANGKA', 5, 1440, 'SESI', 'Batas tidak aktif user (menit)', 'Sesi berakhir jika user tidak beraktivitas selama ini.'],
             ['sesi_menit_super_admin', '30', 'ANGKA', 5, 1440, 'SESI', 'Batas tidak aktif super admin (menit)', 'Sesi super admin berakhir jika tidak beraktivitas selama ini.'],
             ['sesi_jam_maks', '12', 'ANGKA', 1, 72, 'SESI', 'Umur maksimal sesi (jam)', 'Sesi berakhir paksa setelah selama ini sejak login, walaupun aktif.'],

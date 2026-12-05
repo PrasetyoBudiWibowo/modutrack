@@ -6,6 +6,7 @@ use App\Helper\AppLogger;
 use App\Http\Controllers\Controller;
 use App\Service\AuthService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -17,7 +18,7 @@ class AuthController extends Controller
         $log = AppLogger::getLogger('VALIDASI-LOGIN');
 
         try {
-            $validator = Validator::make($request->only(['user_name', 'password']), [
+            $validator = Validator::make(Arr::only($request->post(), ['user_name', 'password']), [
                 'user_name' => ['required', 'string', 'regex:/^[A-Za-z\s]+$/', 'max:100'],
                 'password'  => ['required', 'string', 'max:255'],
             ], [

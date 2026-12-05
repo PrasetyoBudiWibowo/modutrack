@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Menu, ChevronDown, KeyRound, LogOut, User } from "lucide-react";
 import Swal from "sweetalert2";
@@ -14,15 +14,61 @@ import SidebarMenu from "./SidebarMenu";
 
 interface Props {
   children: ReactNode;
-  menuItems?: MenuItem[]; // kalau diisi, sidebar memakai ini (mode module)
-  title?: string; // judul di header
+  menuItems?: MenuItem[];
+  title?: string;
 }
+
+const MEDIA_LAYAR_LEBAR = "(min-width: 768px)";
+const KUNCI_SIDEBAR = "sidebar_open";
+
+const subscribeLayarLebar = (onChange: () => void) => {
+  const mq = window.matchMedia(MEDIA_LAYAR_LEBAR);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+const getLayarLebar = () => window.matchMedia(MEDIA_LAYAR_LEBAR).matches;
+const getLayarLebarServer = () => true;
+
+const pendengarPreferensiSidebar = new Set<() => void>();
+
+const subscribePreferensiSidebar = (onChange: () => void) => {
+  pendengarPreferensiSidebar.add(onChange);
+  return () => {
+    pendengarPreferensiSidebar.delete(onChange);
+  };
+};
+const getPreferensiSidebar = () => {
+  try {
+    return localStorage.getItem(KUNCI_SIDEBAR) !== "false";
+  } catch {
+    return true;
+  }
+};
+const getPreferensiSidebarServer = () => true;
+const simpanPreferensiSidebar = (open: boolean) => {
+  try {
+    localStorage.setItem(KUNCI_SIDEBAR, String(open));
+  } catch {
+    // abaikan jika localStorage tidak tersedia
+  }
+  pendengarPreferensiSidebar.forEach((onChange) => onChange());
+};
 
 export default function AppLayout({ children, menuItems, title }: Props) {
   const { sessionUser, getSession } = useAuthStore();
   const { modules, isSuperAdmin, fetchMyModules } = useMyModuleStore();
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const layarLebar = useSyncExternalStore(
+    subscribeLayarLebar,
+    getLayarLebar,
+    getLayarLebarServer,
+  );
+  const preferensiSidebar = useSyncExternalStore(
+    subscribePreferensiSidebar,
+    getPreferensiSidebar,
+    getPreferensiSidebarServer,
+  );
+  const [sidebarMobileBuka, setSidebarMobileBuka] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
 
   // Muat sesi, dan daftar module hanya untuk mode admin
@@ -31,51 +77,22 @@ export default function AppLayout({ children, menuItems, title }: Props) {
     if (!menuItems) fetchMyModules();
   }, [getSession, fetchMyModules, menuItems]);
 
-  // Sidebar: terbuka di layar lebar sesuai pilihan terakhir, tertutup di layar kecil
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
+  // Layar lebar: terbuka sesuai pilihan terakhir. Layar kecil: tertutup, dibuka hanya sementara
+  const sidebarOpen = layarLebar ? preferensiSidebar : sidebarMobileBuka;
 
-    const readPreference = () => {
-      try {
-        return localStorage.getItem("sidebar_open") !== "false";
-      } catch {
-        return true;
-      }
-    };
-
-    setSidebarOpen(mq.matches ? readPreference() : false);
-
-    const onChange = (e: MediaQueryListEvent) => {
-      setSidebarOpen(e.matches ? readPreference() : false);
-    };
-
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  const saveSidebarPreference = (open: boolean) => {
-    try {
-      localStorage.setItem("sidebar_open", String(open));
-    } catch {
-      // abaikan jika localStorage tidak tersedia
-    }
+  const setSidebarOpen = (open: boolean) => {
+    if (layarLebar) simpanPreferensiSidebar(open);
+    else setSidebarMobileBuka(open);
   };
 
-  const toggleSidebar = () => {
-    const next = !sidebarOpen;
-    setSidebarOpen(next);
-    saveSidebarPreference(next);
-  };
+  const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
 
   // Dipanggil saat grup diklik ketika sidebar sedang menyempit
-  const expandSidebar = () => {
-    setSidebarOpen(true);
-    saveSidebarPreference(true);
-  };
+  const expandSidebar = () => setSidebarOpen(true);
 
   // Di layar kecil, tutup sidebar setelah menu diklik
   const handleNavigate = () => {
-    if (window.innerWidth < 768) setSidebarOpen(false);
+    if (!layarLebar) setSidebarMobileBuka(false);
   };
 
   const handleLogout = async () => {

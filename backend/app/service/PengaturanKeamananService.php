@@ -15,6 +15,7 @@ class PengaturanKeamananService
         'login_ip_beda_kunci_akun'      => '3',
         'login_kunci_ke_suspend'        => '3',
         'login_menit_suspend'           => '1440',
+        'login_hari_simpan_percobaan'   => '90',
         'sesi_menit_user'               => '30',
         'sesi_menit_super_admin'        => '30',
         'sesi_jam_maks'                 => '12',
