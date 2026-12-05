@@ -33,6 +33,10 @@ export const staticMenu: MenuItem[] = [
         name: "Hak Akses",
         url: "/dashboard/akses",
       },
+      {
+        name: "Keamanan",
+        url: "/dashboard/keamanan",
+      },
     ],
   },
   {

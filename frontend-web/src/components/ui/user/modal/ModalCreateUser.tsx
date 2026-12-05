@@ -20,6 +20,7 @@ import {
   type UserBaruInputErrors,
 } from "@/service/user/userBaruService";
 import { semuaAturanPasswordTerpenuhi } from "@/src/lib/aturanPassword";
+import { useKebijakanPassword } from "@/src/hooks/useKebijakanPassword";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 
 interface Props {
@@ -37,6 +38,7 @@ const initialInput: UserBaruInput = {
 };
 
 export default function ModalCreateUser({ onClose, onSuccess }: Props) {
+  const kebijakan = useKebijakanPassword();
   const [input, setInput] = useState<UserBaruInput>(initialInput);
   const [modePassword, setModePassword] = useState<ModePassword>("ACAK");
   const [showPassword, setShowPassword] = useState(false);
@@ -84,7 +86,7 @@ export default function ModalCreateUser({ onClose, onSuccess }: Props) {
 
     if (
       modePassword === "MANUAL" &&
-      !semuaAturanPasswordTerpenuhi(input.password, input.user_name)
+      !semuaAturanPasswordTerpenuhi(input.password, input.user_name, kebijakan)
     ) {
       e.password = "Password belum memenuhi semua aturan";
     }
@@ -290,6 +292,7 @@ export default function ModalCreateUser({ onClose, onSuccess }: Props) {
                 <ChecklistAturanPassword
                   password={input.password}
                   userName={input.user_name}
+                  kebijakan={kebijakan}
                 />
               </div>
             )}

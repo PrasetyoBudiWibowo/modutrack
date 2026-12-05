@@ -1,18 +1,31 @@
 "use client";
 
 import { Check, Circle } from "lucide-react";
-import { getAturanPassword } from "@/src/lib/aturanPassword";
+import {
+  getAturanPassword,
+  type KebijakanPassword,
+} from "@/src/lib/aturanPassword";
 
 interface Props {
   password: string;
   userName?: string;
+  kebijakan: KebijakanPassword | null;
 }
 
 export default function ChecklistAturanPassword({
   password,
   userName = "",
+  kebijakan,
 }: Props) {
-  const aturan = getAturanPassword(password, userName);
+  if (!kebijakan) {
+    return (
+      <p className="mt-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-400">
+        Memuat aturan password...
+      </p>
+    );
+  }
+
+  const aturan = getAturanPassword(password, userName, kebijakan);
 
   return (
     <ul className="mt-2 space-y-1 rounded-lg bg-gray-50 px-3 py-2">

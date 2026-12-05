@@ -13,6 +13,7 @@ import {
   type PasswordResetHasil,
 } from "@/service/user/passwordUserService";
 import { semuaAturanPasswordTerpenuhi } from "@/src/lib/aturanPassword";
+import { useKebijakanPassword } from "@/src/hooks/useKebijakanPassword";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 
 interface Props {
@@ -28,6 +29,7 @@ export default function ModalResetPassword({
   onClose,
   onSuccess,
 }: Props) {
+  const kebijakan = useKebijakanPassword();
   const [modePassword, setModePassword] = useState<ModePassword>("ACAK");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -38,7 +40,7 @@ export default function ModalResetPassword({
   const handleSave = async () => {
     if (
       modePassword === "MANUAL" &&
-      !semuaAturanPasswordTerpenuhi(password, user.user_name)
+      !semuaAturanPasswordTerpenuhi(password, user.user_name, kebijakan)
     ) {
       setError("Password belum memenuhi semua aturan");
       return;
@@ -159,6 +161,7 @@ export default function ModalResetPassword({
               <ChecklistAturanPassword
                 password={password}
                 userName={user.user_name}
+                kebijakan={kebijakan}
               />
             </div>
           )}

@@ -15,12 +15,43 @@ class KebijakanPasswordService
 {
     use GeneratesAuditData;
 
+    private const MIN_KARAKTER_TERENDAH = 8;
+
+    private const MAKS_KARAKTER_PASSWORD = 72;
+
     public function __construct(private PengaturanKeamananService $pengaturanKeamanan) {}
 
-    public function getPesanKebijakanPassword(): array
+    public function getKebijakanPassword(): array
+    {
+        $minKarakter = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sandi_min_karakter');
+        $minKarakter = min(max($minKarakter, self::MIN_KARAKTER_TERENDAH), self::MAKS_KARAKTER_PASSWORD);
+
+        $kebijakan = [
+            'min_karakter'            => $minKarakter,
+            'maks_karakter'           => self::MAKS_KARAKTER_PASSWORD,
+            'wajib_huruf_besar_kecil' => $this->pengaturanKeamanan->getNilaiYaTidakPengaturanKeamanan('sandi_wajib_huruf_besar_kecil'),
+            'wajib_angka'             => $this->pengaturanKeamanan->getNilaiYaTidakPengaturanKeamanan('sandi_wajib_angka'),
+            'wajib_simbol'            => $this->pengaturanKeamanan->getNilaiYaTidakPengaturanKeamanan('sandi_wajib_simbol'),
+        ];
+
+        return $kebijakan;
+    }
+
+    public function getDataKebijakanPassword(): array
+    {
+        $hasil = [
+            'status'  => true,
+            'message' => 'Kebijakan password',
+            'data'    => $this->getKebijakanPassword(),
+        ];
+
+        return $hasil;
+    }
+
+    public function getPesanKebijakanPassword(array $kebijakan): array
     {
         $pesanKebijakan = [
-            'password.min'     => 'Password minimal 8 karakter',
+            'password.min'     => 'Password minimal ' . $kebijakan['min_karakter'] . ' karakter',
             'password.mixed'   => 'Password harus mengandung huruf besar dan huruf kecil',
             'password.numbers' => 'Password harus mengandung angka',
             'password.symbols' => 'Password harus mengandung karakter khusus',
@@ -33,9 +64,24 @@ class KebijakanPasswordService
     {
         $pesanError = null;
 
+        $kebijakan      = $this->getKebijakanPassword();
+        $aturanPassword = Password::min($kebijakan['min_karakter']);
+
+        if ($kebijakan['wajib_huruf_besar_kecil']) {
+            $aturanPassword = $aturanPassword->mixedCase();
+        }
+
+        if ($kebijakan['wajib_angka']) {
+            $aturanPassword = $aturanPassword->numbers();
+        }
+
+        if ($kebijakan['wajib_simbol']) {
+            $aturanPassword = $aturanPassword->symbols();
+        }
+
         $validator = Validator::make(['password' => $password], [
-            'password' => ['required', 'string', 'max:72', Password::min(8)->mixedCase()->numbers()->symbols()],
-        ], $this->getPesanKebijakanPassword());
+            'password' => ['required', 'string', 'max:' . $kebijakan['maks_karakter'], $aturanPassword],
+        ], $this->getPesanKebijakanPassword($kebijakan));
 
         if ($validator->fails()) {
             $pesanError = $validator->errors()->first();
@@ -177,7 +223,9 @@ class KebijakanPasswordService
             $simbol[random_int(0, strlen($simbol) - 1)],
         ];
 
-        while (count($karakter) < 12) {
+        $panjangPassword = max(12, $this->getKebijakanPassword()['min_karakter']);
+
+        while (count($karakter) < $panjangPassword) {
             $karakter[] = $semua[random_int(0, strlen($semua) - 1)];
         }
 

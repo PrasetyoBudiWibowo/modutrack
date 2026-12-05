@@ -10,8 +10,6 @@ use App\Service\KebijakanPasswordService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
 
 class ResetPasswordSuperAdminCommand extends Command
 {
@@ -48,17 +46,10 @@ class ResetPasswordSuperAdminCommand extends Command
                 return self::FAILURE;
             }
 
-            $validator = Validator::make(['password' => $passwordBaru], [
-                'password' => ['required', 'string', 'max:255', Password::min(8)->mixedCase()->numbers()->symbols()],
-            ], [
-                'password.min'      => 'Password minimal 8 karakter',
-                'password.mixed'    => 'Password harus mengandung huruf besar dan huruf kecil',
-                'password.numbers'  => 'Password harus mengandung angka',
-                'password.symbols'  => 'Password harus mengandung karakter khusus',
-            ]);
+            $pesanKebijakan = $kebijakanPassword->cekKebijakanPassword($passwordBaru, $superAdmin->user_name);
 
-            if ($validator->fails()) {
-                $this->error($validator->errors()->first());
+            if ($pesanKebijakan) {
+                $this->error($pesanKebijakan);
 
                 return self::FAILURE;
             }

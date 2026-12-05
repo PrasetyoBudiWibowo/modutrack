@@ -18,6 +18,8 @@ use App\Http\Controllers\API\ImportDepartemenController;
 use App\Http\Controllers\API\ExportDepartemenController;
 use App\Http\Controllers\API\UserBaruController;
 use App\Http\Controllers\API\PasswordUserController;
+use App\Http\Controllers\API\KelolaPengaturanKeamananController;
+use App\Http\Controllers\API\KebijakanPasswordController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -31,6 +33,7 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::post('/ganti-password', [PasswordUserController::class, 'updatePasswordSendiri'])->middleware('throttle:5,1');
+    Route::get('/kebijakan-password', [KebijakanPasswordController::class, 'getKebijakanPassword']);
 
     Route::prefix('users')->middleware('auth:sanctum')->group(function () {
         Route::get('/all-user', [UserController::class, 'getAllUser']);
@@ -80,6 +83,14 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/update', [UserManagementController::class, 'ubah']);
         Route::post('/buat', [UserBaruController::class, 'createUserBaru']);
         Route::post('/reset-password', [PasswordUserController::class, 'updatePasswordReset']);
+    });
+
+    Route::prefix('pengaturan-keamanan')->middleware('level:1')->group(function () {
+        Route::get('/', [KelolaPengaturanKeamananController::class, 'getDaftarPengaturanKeamanan']);
+        Route::put('/', [KelolaPengaturanKeamananController::class, 'updatePengaturanKeamanan'])->middleware('throttle:20,1');
+        Route::get('/riwayat', [KelolaPengaturanKeamananController::class, 'getRiwayatPengaturanKeamanan']);
+        Route::get('/hitung-ulang-kadaluarsa', [KelolaPengaturanKeamananController::class, 'getPratinjauHitungUlangKadaluarsa']);
+        Route::post('/hitung-ulang-kadaluarsa', [KelolaPengaturanKeamananController::class, 'updateHitungUlangKadaluarsa'])->middleware('throttle:10,1');
     });
 
     Route::prefix('import/divisi')->middleware('level:1')->group(function () {

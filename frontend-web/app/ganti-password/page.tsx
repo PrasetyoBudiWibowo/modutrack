@@ -13,6 +13,7 @@ import {
   type PasswordSendiriInput,
 } from "@/service/user/passwordUserService";
 import { semuaAturanPasswordTerpenuhi } from "@/src/lib/aturanPassword";
+import { useKebijakanPassword } from "@/src/hooks/useKebijakanPassword";
 import { resolvePostLoginPath } from "@/src/lib/postLogin";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 
@@ -24,6 +25,7 @@ const initialInput: PasswordSendiriInput = {
 
 export default function GantiPasswordPage() {
   const router = useRouter();
+  const kebijakan = useKebijakanPassword();
 
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [userName, setUserName] = useState("");
@@ -63,6 +65,7 @@ export default function GantiPasswordPage() {
   const aturanTerpenuhi = semuaAturanPasswordTerpenuhi(
     input.password_baru,
     userName,
+    kebijakan,
   );
   const konfirmasiCocok =
     input.password_baru !== "" &&
@@ -176,6 +179,7 @@ export default function GantiPasswordPage() {
           <ChecklistAturanPassword
             password={input.password_baru}
             userName={userName}
+            kebijakan={kebijakan}
           />
         </div>
 

@@ -10,7 +10,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
 
 class BuatSuperAdminCommand extends Command
 {
@@ -77,17 +76,10 @@ class BuatSuperAdminCommand extends Command
                 return self::FAILURE;
             }
 
-            $validatorPassword = Validator::make(['password' => $passwordBaru], [
-                'password' => ['required', 'string', 'max:255', Password::min(8)->mixedCase()->numbers()->symbols()],
-            ], [
-                'password.min'     => 'Password minimal 8 karakter',
-                'password.mixed'   => 'Password harus mengandung huruf besar dan huruf kecil',
-                'password.numbers' => 'Password harus mengandung angka',
-                'password.symbols' => 'Password harus mengandung karakter khusus',
-            ]);
+            $pesanKebijakan = $kebijakanPassword->cekKebijakanPassword($passwordBaru, $userName);
 
-            if ($validatorPassword->fails()) {
-                $this->error($validatorPassword->errors()->first());
+            if ($pesanKebijakan) {
+                $this->error($pesanKebijakan);
 
                 return self::FAILURE;
             }

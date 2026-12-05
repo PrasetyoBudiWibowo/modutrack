@@ -24,6 +24,10 @@ class PengaturanKeamananSeeder extends Seeder
             ['sandi_riwayat_simpan', '12', 'ANGKA', 0, 24, 'SANDI', 'Jumlah riwayat password yang disimpan per user', 'Riwayat yang lebih lama dari jumlah ini dihapus otomatis dari tabel. Jumlah ini tidak boleh lebih kecil dari jumlah password yang tidak boleh dipakai ulang.'],
             ['sandi_kadaluarsa_hari', '90', 'ANGKA', 0, 365, 'SANDI', 'Masa berlaku password (hari)', 'Setelah sekian hari sejak password diganti, user wajib menggantinya. Isi 0 untuk mematikan kadaluarsa password.'],
             ['sandi_wajib_ganti_pertama', 'TIDAK', 'YA_TIDAK', null, null, 'SANDI', 'Wajib ganti sandi saat login pertama', 'Jika YA, user baru dan user yang sandinya direset wajib mengganti sandi sebelum memakai sistem.'],
+            ['sandi_min_karakter', '8', 'ANGKA', 8, 64, 'SANDI', 'Minimal karakter password', 'Panjang minimal password baru. Berlaku untuk ganti password, reset password, dan user baru. Password yang sudah ada tidak diperiksa ulang.'],
+            ['sandi_wajib_huruf_besar_kecil', 'YA', 'YA_TIDAK', null, null, 'SANDI', 'Wajib huruf besar dan huruf kecil', 'Jika YA, password baru harus mengandung huruf besar (A-Z) dan huruf kecil (a-z).'],
+            ['sandi_wajib_angka', 'YA', 'YA_TIDAK', null, null, 'SANDI', 'Wajib memakai angka', 'Jika YA, password baru harus mengandung minimal satu angka (0-9).'],
+            ['sandi_wajib_simbol', 'YA', 'YA_TIDAK', null, null, 'SANDI', 'Wajib memakai karakter khusus', 'Jika YA, password baru harus mengandung minimal satu karakter khusus, contoh: # @ ! %.'],
         ];
 
         foreach ($daftar as [$kunci, $nilai, $tipe, $min, $maks, $kelompok, $judul, $keterangan]) {

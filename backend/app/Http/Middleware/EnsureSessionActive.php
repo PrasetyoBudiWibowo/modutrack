@@ -13,6 +13,7 @@ class EnsureSessionActive
         'api/ganti-password',
         'api/logout',
         'api/check-session',
+        'api/kebijakan-password',
     ];
 
     public function __construct(

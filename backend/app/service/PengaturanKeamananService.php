@@ -10,18 +10,22 @@ class PengaturanKeamananService
     private const CACHE_KEY = 'pengaturan_keamanan_nilai';
 
     private const NILAI_BAWAAN = [
-        'login_maks_gagal'          => '5',
-        'login_menit_kunci'         => '15',
-        'login_ip_beda_kunci_akun'  => '3',
-        'login_kunci_ke_suspend'    => '3',
-        'login_menit_suspend'       => '1440',
-        'sesi_menit_user'           => '30',
-        'sesi_menit_super_admin'    => '30',
-        'sesi_jam_maks'             => '12',
-        'sandi_riwayat_jumlah'      => '5',
-        'sandi_riwayat_simpan'      => '12',
-        'sandi_kadaluarsa_hari'     => '90',
-        'sandi_wajib_ganti_pertama' => 'TIDAK',
+        'login_maks_gagal'              => '5',
+        'login_menit_kunci'             => '15',
+        'login_ip_beda_kunci_akun'      => '3',
+        'login_kunci_ke_suspend'        => '3',
+        'login_menit_suspend'           => '1440',
+        'sesi_menit_user'               => '30',
+        'sesi_menit_super_admin'        => '30',
+        'sesi_jam_maks'                 => '12',
+        'sandi_riwayat_jumlah'          => '5',
+        'sandi_riwayat_simpan'          => '12',
+        'sandi_kadaluarsa_hari'         => '90',
+        'sandi_wajib_ganti_pertama'     => 'TIDAK',
+        'sandi_min_karakter'            => '8',
+        'sandi_wajib_huruf_besar_kecil' => 'YA',
+        'sandi_wajib_angka'             => 'YA',
+        'sandi_wajib_simbol'            => 'YA',
     ];
 
     public function getSemuaNilaiPengaturanKeamanan(): array
