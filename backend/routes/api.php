@@ -21,6 +21,9 @@ use App\Http\Controllers\API\PasswordUserController;
 use App\Http\Controllers\API\KelolaPengaturanKeamananController;
 use App\Http\Controllers\API\KebijakanPasswordController;
 use App\Http\Controllers\API\LevelJabatanController;
+use App\Http\Controllers\API\ImportLevelJabatanController;
+use App\Http\Controllers\API\JabatanController;
+use App\Http\Controllers\API\ImportJabatanController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -106,6 +109,18 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/commit', [ImportDepartemenController::class, 'createImportDepartemen']);
     });
 
+    Route::prefix('import/level-jabatan')->middleware('level:1')->group(function () {
+        Route::get('/template', [ImportLevelJabatanController::class, 'getTemplateImportLevelJabatan']);
+        Route::post('/preview', [ImportLevelJabatanController::class, 'getPreviewImportLevelJabatan']);
+        Route::post('/commit', [ImportLevelJabatanController::class, 'createImportLevelJabatan']);
+    });
+
+    Route::prefix('import/jabatan')->middleware('level:1')->group(function () {
+        Route::get('/template', [ImportJabatanController::class, 'getTemplateImportJabatan']);
+        Route::post('/preview', [ImportJabatanController::class, 'getPreviewImportJabatan']);
+        Route::post('/commit', [ImportJabatanController::class, 'createImportJabatan']);
+    });
+
     Route::prefix('export/divisi')->group(function () {
         Route::get('/excel', [ExportDivisiController::class, 'getExportExcelDivisi'])->middleware('izin:divisi,export,hrd');
         Route::get('/pdf',   [ExportDivisiController::class, 'getExportPdfDivisi'])->middleware('izin:divisi,export,hrd');
@@ -186,6 +201,22 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
             ->where('kdLevelJabatan', '[A-Za-z0-9-]+');
         Route::patch('/{kdLevelJabatan}/toggle-status', [LevelJabatanController::class, 'toggleStatusLevelJabatan'])->middleware('izin:level-jabatan,hapus,hrd')
             ->where('kdLevelJabatan', '[A-Za-z0-9-]+');
+    });
+
+    Route::prefix('jabatan')->group(function () {
+        Route::get('/', [JabatanController::class, 'getAllJabatan'])->middleware('izin:jabatan,lihat,hrd');
+        Route::get('/opsi/perusahaan', [JabatanController::class, 'getOpsiPerusahaan'])->middleware('izin:jabatan,lihat,hrd');
+        Route::get('/opsi/level', [JabatanController::class, 'getOpsiLevel'])->middleware('izin:jabatan,lihat,hrd');
+        Route::get('/{kdJabatan}/riwayat', [JabatanController::class, 'getRiwayatJabatan'])->middleware('izin:jabatan,lihat,hrd')
+            ->where('kdJabatan', '[A-Za-z0-9-]+');
+
+        Route::post('/create', [JabatanController::class, 'createJabatan'])->middleware('izin:jabatan,insert,hrd');
+        Route::put('/{kdJabatan}', [JabatanController::class, 'updateJabatan'])->middleware('izin:jabatan,edit,hrd')
+            ->where('kdJabatan', '[A-Za-z0-9-]+');
+        Route::patch('/{kdJabatan}/induk', [JabatanController::class, 'updateIndukJabatan'])->middleware('izin:jabatan,edit,hrd')
+            ->where('kdJabatan', '[A-Za-z0-9-]+');
+        Route::patch('/{kdJabatan}/toggle-status', [JabatanController::class, 'toggleStatusJabatan'])->middleware('izin:jabatan,hapus,hrd')
+            ->where('kdJabatan', '[A-Za-z0-9-]+');
     });
 });
 

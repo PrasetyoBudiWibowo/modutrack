@@ -10,6 +10,7 @@ const MODULE_SLUG = "hrd";
 const PAGE_LABELS: Record<string, string> = {
   "tipe-perusahaan": "Tipe Perusahaan",
   "level-jabatan": "Level Jabatan",
+  jabatan: "Jabatan",
   divisi: "Divisi",
   perusahaan: "Perusahaan & Cabang",
 };
