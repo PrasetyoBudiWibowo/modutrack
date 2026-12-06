@@ -24,6 +24,7 @@ use App\Http\Controllers\API\LevelJabatanController;
 use App\Http\Controllers\API\ImportLevelJabatanController;
 use App\Http\Controllers\API\JabatanController;
 use App\Http\Controllers\API\ImportJabatanController;
+use App\Http\Controllers\API\ExportJabatanController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -129,6 +130,11 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     Route::prefix('export/departemen')->middleware('izin:departemen,export,hrd')->group(function () {
         Route::get('/excel', [ExportDepartemenController::class, 'getExportExcelDepartemen']);
         Route::get('/pdf', [ExportDepartemenController::class, 'getExportPdfDepartemen']);
+    });
+
+    Route::prefix('export/jabatan')->group(function () {
+        Route::post('/excel', [ExportJabatanController::class, 'getExportExcelJabatan'])->middleware('izin:jabatan,export,hrd');
+        Route::post('/pdf',   [ExportJabatanController::class, 'getExportPdfJabatan'])->middleware('izin:jabatan,export,hrd');
     });
 
     Route::prefix('tipe-perusahaan')->group(function () {

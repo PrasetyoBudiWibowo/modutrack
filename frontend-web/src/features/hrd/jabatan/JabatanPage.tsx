@@ -16,6 +16,8 @@ import {
   Power,
   PowerOff,
   Table2,
+  FileSpreadsheet,
+  FileText,
 } from "lucide-react";
 import Toolbar from "@/src/components/data-table/toolbar";
 import { DataTable } from "@/src/components/data-table/data-table";
@@ -28,6 +30,9 @@ import ModalIndukJabatan from "@/src/components/ui/hrd/jabatan/ModalIndukJabatan
 import ModalStrukturJabatan from "@/src/components/ui/hrd/jabatan/ModalStrukturJabatan";
 import ModalStatusJabatan from "@/src/components/ui/hrd/jabatan/ModalStatusJabatan";
 import ModalRiwayatJabatan from "@/src/components/ui/hrd/jabatan/ModalRiwayatJabatan";
+import ModalExportJabatanExcel from "@/src/components/ui/hrd/jabatan/export/ModalExportJabatanExcel";
+import ModalExportJabatanPdf from "@/src/components/ui/hrd/jabatan/export/ModalExportJabatanPdf";
+import { useMyModuleStore } from "@/src/store/akses/myModuleSlice";
 import {
   getAllJabatan,
   getOpsiLevelJabatan,
@@ -65,6 +70,9 @@ export default function JabatanPage() {
   } | null>(null);
   const [riwayat, setRiwayat] = useState<Jabatan | null>(null);
 
+  const { isSuperAdmin, fetchMyModules } = useMyModuleStore();
+  const [eksporJenis, setEksporJenis] = useState<"excel" | "pdf" | null>(null);
+
   const load = useCallback(async () => {
     try {
       const [jabatanRes, perusahaanRes, levelRes] = await Promise.all([
@@ -86,7 +94,10 @@ export default function JabatanPage() {
     load();
   }, [load]);
 
-  // pilihan tampilan diingat di browser; dibaca setelah halaman tampil agar tidak beda dengan server
+  useEffect(() => {
+    fetchMyModules();
+  }, [fetchMyModules]);
+
   useEffect(() => {
     try {
       const tersimpan = localStorage.getItem(KUNCI_TAMPILAN);
@@ -129,7 +140,20 @@ export default function JabatanPage() {
     );
   }, [items, search, filterStatus, filterPerusahaan, filterLevel]);
 
-  // Di tampilan pohon, jabatan yang atasannya ikut tersaring dianggap tingkat atas
+  const deskripsiTampilan = useMemo(() => {
+    const bagian: string[] = [];
+    const p = perusahaan.find((x) => x.kd_perusahaan === filterPerusahaan);
+    const l = levels.find((x) => x.kd_level_jabatan === filterLevel);
+
+    if (p) bagian.push(`Perusahaan: ${p.nama}`);
+    if (l) bagian.push(`Level: ${l.nama}`);
+    if (filterStatus)
+      bagian.push(`Status: ${filterStatus === "AKTIF" ? "Aktif" : "Nonaktif"}`);
+    if (search.trim()) bagian.push(`Pencarian: "${search.trim()}"`);
+
+    return bagian.join("; ");
+  }, [perusahaan, levels, filterPerusahaan, filterLevel, filterStatus, search]);
+
   const kdTampil = useMemo(
     () => new Set(tampil.map((d) => d.kd_jabatan)),
     [tampil],
@@ -378,6 +402,24 @@ export default function JabatanPage() {
           onClose={() => setRiwayat(null)}
         />
       )}
+      {eksporJenis === "excel" && (
+        <ModalExportJabatanExcel
+          semua={items}
+          tampil={tampil}
+          deskripsiTampilan={deskripsiTampilan}
+          perusahaan={perusahaan}
+          onClose={() => setEksporJenis(null)}
+        />
+      )}
+      {eksporJenis === "pdf" && (
+        <ModalExportJabatanPdf
+          semua={items}
+          tampil={tampil}
+          deskripsiTampilan={deskripsiTampilan}
+          perusahaan={perusahaan}
+          onClose={() => setEksporJenis(null)}
+        />
+      )}
     </>
   );
 
@@ -396,14 +438,23 @@ export default function JabatanPage() {
     <div className="space-y-6">
       {modal}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Jabatan</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {items.length} jabatan,{" "}
-            {items.filter((d) => d.status === "AKTIF").length} aktif
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {isSuperAdmin && items.length > 0 && (
+          <>
+            <button
+              onClick={() => setEksporJenis("excel")}
+              className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
+              <FileSpreadsheet size={18} />
+              <span>Excel</span>
+            </button>
+            <button
+              onClick={() => setEksporJenis("pdf")}
+              className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
+              <FileText size={18} />
+              <span>PDF</span>
+            </button>
+          </>
+        )}
 
         {bisaTambah && (
           <button
@@ -414,7 +465,6 @@ export default function JabatanPage() {
           </button>
         )}
       </div>
-
       {levels.length === 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
           Belum ada level jabatan yang aktif. Setiap jabatan harus memilih satu

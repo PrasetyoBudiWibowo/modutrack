@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { LoaderCircle } from "lucide-react";
 import CardImportDivisi from "@/src/components/ui/import/CardImportDivisi";
 import CardImportDepartemen from "@/src/components/ui/import/CardImportDepartemen";
+import CardImportLevelJabatan from "@/src/components/ui/import/CardImportLevelJabatan";
+import CardImportJabatan from "@/src/components/ui/import/CardImportJabatan";
 import { useMyModuleStore } from "@/src/store/akses/myModuleSlice";
 
 export default function ImportPage() {
@@ -43,6 +45,8 @@ export default function ImportPage() {
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <CardImportDivisi />
         <CardImportDepartemen />
+        <CardImportLevelJabatan />
+        <CardImportJabatan />
       </div>
     </div>
   );
