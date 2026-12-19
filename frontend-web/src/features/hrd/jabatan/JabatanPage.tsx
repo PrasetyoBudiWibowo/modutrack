@@ -443,14 +443,14 @@ export default function JabatanPage() {
           <>
             <button
               onClick={() => setEksporJenis("excel")}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
-              <FileSpreadsheet size={18} />
+              className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">
+              <FileSpreadsheet size={18} className="text-green-600" />
               <span>Excel</span>
             </button>
             <button
               onClick={() => setEksporJenis("pdf")}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
-              <FileText size={18} />
+              className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50">
+              <FileText size={18} className="text-red-500" />
               <span>PDF</span>
             </button>
           </>

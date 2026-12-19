@@ -422,14 +422,14 @@ export default function DepartemenPage() {
 
           <button
             onClick={() => setExportJenis("excel")}
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
+            className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">
             <FileSpreadsheet size={16} className="text-green-600" />
             Excel
           </button>
 
           <button
             onClick={() => setExportJenis("pdf")}
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100">
+            className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50">
             <FileText size={16} className="text-red-500" />
             PDF
           </button>
