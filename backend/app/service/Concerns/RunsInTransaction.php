@@ -3,6 +3,7 @@
 namespace App\Service\Concerns;
 
 use Closure;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +47,12 @@ trait RunsInTransaction
                     : 'Terjadi kesalahan saat memproses data',
             ];
         } catch (\Throwable $e) {
+            // Pembatas tumpang tindih di database (EXCLUDE USING gist) menolak dengan SQLSTATE 23P01.
+            // Biasanya sudah tertangkap pemeriksaan di service; ini jaring pengaman terakhir.
+            if ($e instanceof QueryException && str_contains($e->getMessage(), 'SQLSTATE[23P01]')) {
+                return ['status' => false, 'code' => 422, 'message' => 'Periode bertabrakan dengan data yang sudah ada'];
+            }
+
             Log::error("$label gagal: " . $e->getMessage());
 
             return [
