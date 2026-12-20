@@ -144,7 +144,10 @@ export default function LangkahTinjau({
   };
 
   const baris = (label: string, nilai: string) => (
-    <div className="flex justify-between gap-4 border-b border-gray-100 py-2 text-sm last:border-0">
+    <div
+      key={label}
+      className="flex justify-between gap-4 border-b border-gray-100 py-2 text-sm last:border-0"
+    >
       <span className="text-gray-500">{label}</span>
       <span className="text-right font-medium text-gray-800">{nilai}</span>
     </div>

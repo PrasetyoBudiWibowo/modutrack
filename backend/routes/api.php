@@ -32,6 +32,8 @@ use App\Http\Controllers\API\KaryawanAtasanController;
 use App\Http\Controllers\API\KaryawanStatusKerjaController;
 use App\Http\Controllers\API\KaryawanRincianController;
 use App\Http\Controllers\API\DraftKaryawanController;
+use App\Http\Controllers\API\ImportKaryawanController;
+use App\Http\Controllers\API\DashboardHrdController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -294,6 +296,16 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/{kd}/periksa', [DraftKaryawanController::class, 'periksa'])->middleware('izin:karyawan,insert,hrd');
         Route::post('/{kd}/simpan', [DraftKaryawanController::class, 'simpan'])->middleware('izin:karyawan,insert,hrd');
         Route::post('/{kd}/buang', [DraftKaryawanController::class, 'buang'])->middleware('izin:karyawan,insert,hrd');
+    });
+
+    Route::prefix('import/karyawan')->middleware('level:1')->group(function () {
+        Route::post('/periksa', [ImportKaryawanController::class, 'periksa']);
+        Route::post('/simpan', [ImportKaryawanController::class, 'simpan']);
+    });
+
+    Route::prefix('dashboard/hrd')->group(function () {
+        Route::get('/ringkasan', [DashboardHrdController::class, 'ringkasan'])->middleware('izin:karyawan,lihat,hrd');
+        Route::get('/masuk', [DashboardHrdController::class, 'masuk'])->middleware('izin:karyawan,lihat,hrd');
     });
 });
 

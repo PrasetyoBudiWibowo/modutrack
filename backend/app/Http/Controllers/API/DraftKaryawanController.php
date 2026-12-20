@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Service\DraftKaryawanService;
 use Illuminate\Http\Request;
 
-/** Draft pengisian karyawan baru. Setiap draft hanya bisa diakses pemiliknya. */
 class DraftKaryawanController extends Controller
 {
     use RespondsWithService;
@@ -17,7 +16,7 @@ class DraftKaryawanController extends Controller
     private function pesan(): array
     {
         return [
-            'data.required'    => 'Isian draft tidak boleh kosong',
+            'data.present'     => 'Isian draft wajib dikirim',
             'data.array'       => 'Isian draft tidak valid',
             'versi.required'   => 'Versi draft wajib dikirim',
             'versi.integer'    => 'Versi draft tidak valid',
@@ -58,7 +57,7 @@ class DraftKaryawanController extends Controller
             $request,
             'simpanDraftKaryawan',
             [
-                'data'    => ['required', 'array'],
+                'data'    => ['present', 'array'],
                 'versi'   => ['required', 'integer', 'min:1'],
                 'langkah' => ['nullable', 'integer', 'between:1,9'],
             ],

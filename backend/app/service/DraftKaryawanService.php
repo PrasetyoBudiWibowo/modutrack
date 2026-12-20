@@ -10,20 +10,12 @@ use App\Service\Concerns\RunsInTransaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Draft pengisian karyawan baru. Isi formulir disimpan di server (terenkripsi), per pengguna,
- * sehingga tidak hilang walau sesi habis atau pindah perangkat.
- *
- * Selama draft belum final, isiannya boleh belum lengkap. Semua aturan baru diperiksa saat
- * "Periksa" atau "Simpan": keduanya menjalankan alur penyimpanan sungguhan dalam satu transaksi
- * (Periksa lalu membatalkannya), sehingga aturannya tidak pernah punya dua versi.
- */
 class DraftKaryawanService
 {
     use GeneratesAuditData, RunsInTransaction, NormalizesText, PeriodeKaryawan;
 
     private const MAKS_DRAFT_AKTIF = 20;
-    private const MAKS_BYTE        = 262144;
+    private const MAKS_BYTE        = 262144;   // 256 KB
     private const MAKS_BARIS       = 50;
     private const MAKS_TEKS        = 5000;
 
@@ -44,7 +36,7 @@ class DraftKaryawanService
         'pengalaman' => 'Pengalaman kerja',
     ];
 
-    private const PESAN_UNIK = [
+    public const PESAN_UNIK = [
         'master_karyawan_nomor_induk_unique'    => 'Nomor induk sudah dipakai',
         'karyawan_identitas_no_ktp_hash_unique' => 'Nomor KTP sudah terdaftar pada karyawan lain',
         'karyawan_kontrak_nomor_unique'         => 'Nomor kontrak sudah dipakai di perusahaan ini',
@@ -80,6 +72,7 @@ class DraftKaryawanService
         return $draft;
     }
 
+    /** Draft yang masih dikerjakan. $versi diperiksa bila diberikan. */
     private function draftAktif(string $kd, $actor, ?int $versi = null): DraftKaryawan
     {
         $draft = $this->milik($kd, $actor, true);
@@ -302,6 +295,7 @@ class DraftKaryawanService
         }
     }
 
+    /** Hasil dari metode transaksi milik service lain (status false) dijadikan galat agar semuanya dibatalkan. */
     private function wajibBerhasil(array $hasil): array
     {
         $this->pastikan($hasil['status'], $hasil['message'] ?? 'Terjadi kesalahan', $hasil['code'] ?? 422);
@@ -309,21 +303,30 @@ class DraftKaryawanService
         return $hasil['data'] ?? [];
     }
 
+    /** Alur simpan untuk isi sebuah draft. HARUS dipanggil di dalam transaksi. */
+    private function prosesSimpan(DraftKaryawan $draft, $actor): array
+    {
+        return $this->prosesData($draft->data ?? [], $actor);
+    }
+
     /**
-     * Alur penyimpanan sungguhan. HARUS dipanggil di dalam transaksi.
+     * Alur penyimpanan sungguhan dari isian berbentuk draft (umum, profil, identitas, kontrak, penempatan, ...).
+     * Dipakai bersama oleh "Simpan" draft dan impor Excel, sehingga aturannya hanya ada satu versi.
+     * HARUS dipanggil di dalam transaksi.
      * Urutan: karyawan (data umum, profil, identitas) -> data berulang -> kontrak -> penempatan -> atasan.
      *
      * @return array{kd_karyawan:string,peringatan:array}
      */
-    private function prosesSimpan(DraftKaryawan $draft, $actor): array
+    public function prosesData(array $data, $actor): array
     {
-        $data       = $draft->data ?? [];
-        $peringatan = [];
+        $this->galat = null;
+        $peringatan  = [];
 
         $kontrak = $data['kontrak'] ?? [];
 
         $pokok = array_merge($data['umum'] ?? [], $data['profil'] ?? [], $data['identitas'] ?? []);
 
+        // Tanggal masuk pertama yang dikosongkan diisi dari kontrak awal: tanggal bergabung, lalu tanggal mulai/efektif
         if (!$this->terisi($pokok['tgl_masuk_pertama'] ?? null)) {
             foreach (['tgl_bergabung', 'tgl_mulai', 'tgl_efektif'] as $kolom) {
                 if ($this->terisi($kontrak[$kolom] ?? null)) {
@@ -333,6 +336,7 @@ class DraftKaryawanService
             }
         }
 
+        // pokok memuat tiga bagian sekaligus; galatnya ditunjuk ke langkah yang paling mungkin
         $hasil = $this->bagian('umum', null, fn() => $this->wajibBerhasil($this->karyawan->buat($pokok, $actor)));
         $kd    = $hasil['kd_karyawan'];
 
@@ -346,6 +350,7 @@ class DraftKaryawanService
             }
         }
 
+        // Kontrak awal wajib: dari kontrak inilah status kerja karyawan dibuat
         $this->bagian('kontrak', null, function () use ($kontrak) {
             if ($this->kosong($kontrak)) {
                 throw new \DomainException('Kontrak awal wajib diisi. Isi perusahaan, jenis kontrak, dan tanggalnya');

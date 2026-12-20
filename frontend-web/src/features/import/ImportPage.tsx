@@ -6,6 +6,7 @@ import CardImportDivisi from "@/src/components/ui/import/CardImportDivisi";
 import CardImportDepartemen from "@/src/components/ui/import/CardImportDepartemen";
 import CardImportLevelJabatan from "@/src/components/ui/import/CardImportLevelJabatan";
 import CardImportJabatan from "@/src/components/ui/import/CardImportJabatan";
+import CardImportKaryawan from "@/src/components/ui/import/CardImportKaryawan";
 import { useMyModuleStore } from "@/src/store/akses/myModuleSlice";
 
 export default function ImportPage() {
@@ -26,7 +27,10 @@ export default function ImportPage() {
 
   if (!isSuperAdmin) {
     return (
-      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-600 shadow-sm">
+      <div
+        className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-600
+          shadow-sm"
+      >
         Halaman ini hanya dapat diakses oleh super admin.
       </div>
     );
@@ -37,8 +41,7 @@ export default function ImportPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Import Data</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Masukkan data awal dari file Excel. Pilih jenis data yang ingin
-          diimport.
+          Masukkan data awal dari file Excel. Pilih jenis data yang ingin diimport.
         </p>
       </div>
 
@@ -47,6 +50,9 @@ export default function ImportPage() {
         <CardImportDepartemen />
         <CardImportLevelJabatan />
         <CardImportJabatan />
+        <div className="xl:col-span-2">
+          <CardImportKaryawan />
+        </div>
       </div>
     </div>
   );
