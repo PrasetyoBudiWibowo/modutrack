@@ -21,6 +21,8 @@ class JabatanController extends Controller
             'kd_level_jabatan.required' => 'Level jabatan harus dipilih',
             'kd_level_jabatan.exists'   => 'Level jabatan tidak ditemukan',
             'kd_induk.exists'           => 'Atasan tidak ditemukan',
+            'kd_divisi.exists'          => 'Divisi tidak ditemukan',
+            'kd_departemen.exists'      => 'Departemen tidak ditemukan',
             'kode.required'             => 'Kode jabatan tidak boleh kosong',
             'kode.max'                  => 'Kode jabatan maksimal 30 karakter',
             'kode.regex'                => 'Kode jabatan hanya boleh huruf, angka, dan tanda hubung',
@@ -84,6 +86,23 @@ class JabatanController extends Controller
         return $response;
     }
 
+    public function getOpsiDepartemen(Request $request)
+    {
+        $response = $this->execute(
+            $request,
+            'OPSI-DEPARTEMEN-JABATAN',
+            ['kd_perusahaan' => ['nullable', 'string']],
+            [],
+            fn($validated, $actor) => [
+                'status'  => true,
+                'message' => 'Data divisi dan departemen berhasil diambil',
+                'data'    => $this->jabatanService->getOpsiDepartemen($validated['kd_perusahaan'] ?? null),
+            ],
+        );
+
+        return $response;
+    }
+
     public function getRiwayatJabatan(Request $request, string $kdJabatan)
     {
         $response = $this->execute(
@@ -114,6 +133,8 @@ class JabatanController extends Controller
                 'kd_perusahaan'    => ['required', 'string', 'exists:master_perusahaan,kd_perusahaan'],
                 'kd_level_jabatan' => ['required', 'string', 'exists:master_level_jabatan,kd_level_jabatan'],
                 'kd_induk'         => ['nullable', 'string', 'exists:master_jabatan,kd_jabatan'],
+                'kd_divisi'        => ['nullable', 'string', 'exists:master_divisi,kd_divisi'],
+                'kd_departemen'    => ['nullable', 'string', 'exists:master_departemen,kd_departemen'],
                 'kode'             => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9-]+$/'],
                 'nama_jabatan'     => ['required', 'string', 'max:150'],
                 'keterangan'       => ['nullable', 'string', 'max:500'],
@@ -132,6 +153,8 @@ class JabatanController extends Controller
             'UBAH-JABATAN',
             [
                 'kd_level_jabatan' => ['required', 'string', 'exists:master_level_jabatan,kd_level_jabatan'],
+                'kd_divisi'        => ['nullable', 'string', 'exists:master_divisi,kd_divisi'],
+                'kd_departemen'    => ['nullable', 'string', 'exists:master_departemen,kd_departemen'],
                 'kode'             => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9-]+$/'],
                 'nama_jabatan'     => ['required', 'string', 'max:150'],
                 'keterangan'       => ['nullable', 'string', 'max:500'],

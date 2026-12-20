@@ -17,6 +17,8 @@ class MasterJabatan extends Model
         'kd_perusahaan',
         'kd_level_jabatan',
         'kd_induk',
+        'kd_divisi',
+        'kd_departemen',
         'kode',
         'nama_jabatan',
         'keterangan',
@@ -37,6 +39,16 @@ class MasterJabatan extends Model
     public function level()
     {
         return $this->belongsTo(MasterLevelJabatan::class, 'kd_level_jabatan', 'kd_level_jabatan');
+    }
+
+    public function divisi()
+    {
+        return $this->belongsTo(MasterDivisi::class, 'kd_divisi', 'kd_divisi');
+    }
+
+    public function departemen()
+    {
+        return $this->belongsTo(MasterDepartemen::class, 'kd_departemen', 'kd_departemen');
     }
 
     public function induk()

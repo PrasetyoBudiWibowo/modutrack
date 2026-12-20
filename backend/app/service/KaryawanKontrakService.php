@@ -24,6 +24,7 @@ class KaryawanKontrakService
         'karyawan_kontrak_nomor_unique' => 'Nomor kontrak sudah dipakai di perusahaan ini',
     ];
 
+    /** Sebab yang diisi HRD. DIPERPANJANG dan DIANGKAT_TETAP diisi otomatis oleh alurnya sendiri. */
     private const SEBAB_MANUAL = ['HABIS_MASA', 'DIPUTUS', 'MUTASI'];
 
     public function __construct(private KaryawanSinkronService $sinkron) {}
@@ -73,6 +74,7 @@ class KaryawanKontrakService
             return [$mulai, $selesai, $mulai];
         }
 
+        // Jenis tanpa tanggal (karyawan tetap): tanggal mulai dan selesai boleh kosong
         $this->pastikan($selesai === null || $mulai !== null, 'Tanggal selesai tidak boleh diisi tanpa tanggal mulai');
         $this->pastikan($selesai === null || $selesai >= $mulai, 'Tanggal selesai tidak boleh sebelum tanggal mulai');
 
@@ -80,6 +82,22 @@ class KaryawanKontrakService
         $this->pastikan($efektif !== null && $this->tanggalValid($efektif), 'Tanggal efektif (tanggal pengangkatan) wajib diisi dan harus valid');
 
         return [$mulai, $selesai, $efektif];
+    }
+
+    /** Tanggal bergabung boleh berbeda dari awal kontrak, tetapi harus berada di dalam masa kontrak. */
+    private function tentukanBergabung(array $d, string $efektif, ?string $selesai): ?string
+    {
+        $bergabung = $d['tgl_bergabung'] ?? null;
+
+        if ($bergabung === null || $bergabung === '') {
+            return null;
+        }
+
+        $this->pastikan($this->tanggalValid($bergabung), 'Tanggal bergabung tidak valid');
+        $this->pastikan($bergabung >= $efektif, 'Tanggal bergabung tidak boleh sebelum awal kontrak (' . $efektif . ')');
+        $this->pastikan($selesai === null || $bergabung <= $selesai, 'Tanggal bergabung tidak boleh setelah tanggal selesai kontrak');
+
+        return $bergabung;
     }
 
     /** Pesan ramah sebelum database menolak lewat pembatas tumpang tindih. */
@@ -159,6 +177,7 @@ class KaryawanKontrakService
             'tgl_mulai',
             'tgl_selesai',
             'tgl_efektif',
+            'tgl_bergabung',
             'sebab_berakhir',
         ]));
     }
@@ -170,6 +189,10 @@ class KaryawanKontrakService
             : [];
     }
 
+    /**
+     * Kontrak pertama membuat status kerja awal (AKTIF). Karyawan yang berstatus KELUAR
+     * harus diaktifkan kembali lebih dulu lewat Status Kerja.
+     */
     private function siapkanStatusKerja(string $kdKaryawan, string $efektif, $actor): void
     {
         $baris = KaryawanStatusKerja::where('kd_karyawan', $kdKaryawan)->where('dibatalkan', 'TIDAK');
@@ -193,6 +216,9 @@ class KaryawanKontrakService
         $this->pastikan(!$keluar, 'Karyawan berstatus keluar. Aktifkan kembali lewat Status Kerja sebelum membuat kontrak baru');
     }
 
+    // ---------------------------------------------------------------- proses (dalam transaksi)
+
+    /** Kontrak pertama, atau kontrak di perusahaan baru. Bukan perpanjangan. */
     public function prosesBuat(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -203,6 +229,7 @@ class KaryawanKontrakService
         $jenis      = $this->ambilJenis($d['kd_jenis_kontrak'] ?? null);
 
         [$mulai, $selesai, $efektif] = $this->tentukanTanggal($jenis, $d);
+        $bergabung = $this->tentukanBergabung($d, $efektif, $selesai);
 
         $this->pastikanTidakBertabrakan($kdKaryawan, $perusahaan->kd_perusahaan, $efektif, $selesai);
         $this->pastikanNomorBelumDipakai($perusahaan->kd_perusahaan, $d['nomor_kontrak'] ?? null);
@@ -223,6 +250,7 @@ class KaryawanKontrakService
             'tgl_mulai'        => $mulai,
             'tgl_selesai'      => $selesai,
             'tgl_efektif'      => $efektif,
+            'tgl_bergabung'    => $bergabung,
             'keterangan'       => $d['keterangan'] ?? null,
             'dibatalkan'       => 'TIDAK',
         ] + $this->auditFieldsBaru($actor->user_name) + $this->deviceFields();
@@ -310,6 +338,7 @@ class KaryawanKontrakService
         return ['kd_kontrak' => $kd, 'peringatan' => array_merge($peringatan, $this->peringatanDokumen($jenis))];
     }
 
+    /** Berubah menjadi karyawan tetap: kontrak lama ditutup sehari sebelum tanggal pengangkatan. */
     public function prosesAngkatTetap(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -386,6 +415,7 @@ class KaryawanKontrakService
         return ['kd_kontrak' => $kd, 'peringatan' => $this->peringatanDokumen($jenis)];
     }
 
+    /** Menutup kontrak (habis masa, diputus, atau mutasi). Tidak membuat kontrak baru. */
     public function prosesAkhiri(string $kdKontrak, array $d, $actor): array
     {
         $k = $this->ambilKontrakTerkunci($kdKontrak);
@@ -413,10 +443,13 @@ class KaryawanKontrakService
             'alasan_berakhir' => $d['alasan_berakhir'] ?? null,
         ];
 
+        // Kontrak tanpa tanggal (tetap) yang ditutup: tanggal mulai diisi dari tanggal efektif,
+        // karena database mensyaratkan tanggal mulai bila tanggal selesai terisi.
         if ($k->tgl_mulai === null) {
             $ubah['tgl_mulai'] = $k->tgl_efektif;
         }
 
+        // Simpan tanggal selesai semula bila dipersingkat
         if ($k->tgl_selesai !== null && $k->tgl_selesai !== $selesai) {
             $ubah['tgl_selesai_rencana'] = $k->tgl_selesai_rencana ?? $k->tgl_selesai;
         }
@@ -456,6 +489,7 @@ class KaryawanKontrakService
 
         $dibukaKembali = null;
 
+        // Kontrak sebelumnya yang ditutup oleh kontrak ini dibuka kembali
         if ($k->kd_kontrak_sebelumnya) {
             $s = KaryawanKontrak::lockForUpdate()->find($k->kd_kontrak_sebelumnya);
 
@@ -489,6 +523,8 @@ class KaryawanKontrakService
 
         return ['kd_kontrak' => $k->kd_kontrak, 'dibuka_kembali' => $dibukaKembali];
     }
+
+    // ---------------------------------------------------------------- publik (membuka transaksi sendiri)
 
     public function buat(string $kdKaryawan, array $d, $actor): array
     {
@@ -530,6 +566,7 @@ class KaryawanKontrakService
         ]);
     }
 
+    /** Riwayat kontrak, terbaru di atas. "Berjalan" hanya label tampilan yang dihitung dari tanggal. */
     public function riwayat(string $kdKaryawan): array
     {
         $hariIni = $this->hariIni();

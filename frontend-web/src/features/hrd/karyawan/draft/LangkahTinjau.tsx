@@ -2,12 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  CheckCircle2,
-  LoaderCircle,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
 import {
   periksaDraftKaryawan,
   simpanFinalDraftKaryawan,
@@ -33,13 +28,7 @@ type Hasil =
   | { jenis: "lolos"; peringatan: string[] }
   | { jenis: "gagal"; pesan: string; lokasi: LokasiGalat | null };
 
-const BERULANG: BagianBerulang[] = [
-  "alamat",
-  "keluarga",
-  "pendidikan",
-  "pengalaman",
-  "rekening",
-];
+const BERULANG: BagianBerulang[] = ["alamat", "keluarga", "pendidikan", "pengalaman", "rekening"];
 
 const lokasiDari = (error: unknown): LokasiGalat | null => {
   if (!axios.isAxiosError(error)) return null;
@@ -62,9 +51,19 @@ export default function LangkahTinjau({
   const [hasil, setHasil] = useState<Hasil | null>(null);
 
   const umum = data.umum ?? {};
-  const ada = (
-    b: "kontrak" | "penempatan" | "atasan" | "profil" | "identitas",
-  ) => Object.values(data[b] ?? {}).some((v) => v !== null && v !== "");
+  const ada = (b: "kontrak" | "penempatan" | "profil" | "identitas") =>
+    Object.values(data[b] ?? {}).some((v) => v !== null && v !== "");
+
+  // Tanggal masuk pertama yang kosong diisi server dari kontrak awal
+  const kontrak = data.kontrak ?? {};
+  const masukOtomatis = [kontrak.tgl_bergabung, kontrak.tgl_mulai, kontrak.tgl_efektif].find(
+    (v): v is string => typeof v === "string" && v !== "",
+  );
+  const masukPertama = umum.tgl_masuk_pertama
+    ? formatTanggal(umum.tgl_masuk_pertama as string)
+    : masukOtomatis
+      ? `${formatTanggal(masukOtomatis)} (otomatis dari kontrak)`
+      : "-";
 
   const gagal = (error: unknown, fallback: string) =>
     setHasil({
@@ -81,8 +80,7 @@ export default function LangkahTinjau({
       if (!(await simpanSekarang())) {
         setHasil({
           jenis: "gagal",
-          pesan:
-            "Isian terakhir belum tersimpan ke server. Coba lagi sebentar lagi.",
+          pesan: "Isian terakhir belum tersimpan ke server. Coba lagi sebentar lagi.",
           lokasi: null,
         });
         return;
@@ -116,8 +114,7 @@ export default function LangkahTinjau({
       if (!(await simpanSekarang())) {
         setHasil({
           jenis: "gagal",
-          pesan:
-            "Isian terakhir belum tersimpan ke server. Coba lagi sebentar lagi.",
+          pesan: "Isian terakhir belum tersimpan ke server. Coba lagi sebentar lagi.",
           lokasi: null,
         });
         return;
@@ -158,27 +155,21 @@ export default function LangkahTinjau({
       <div>
         <h2 className="text-lg font-semibold text-gray-800">Tinjau & simpan</h2>
         <p className="mt-1 text-sm text-gray-500">
-          <strong>Periksa</strong> menjalankan semua aturan tanpa menyimpan apa
-          pun. <strong>Simpan</strong> membuat karyawan, dan bila ada yang
-          gagal, tidak ada data yang tersimpan.
+          <strong>Periksa</strong> menjalankan semua aturan tanpa menyimpan apa pun.{" "}
+          <strong>Simpan</strong> membuat karyawan, dan bila ada yang gagal, tidak ada data yang
+          tersimpan.
         </p>
       </div>
 
       <div className="rounded-2xl border border-gray-200 bg-white p-4">
         {baris("Nomor induk", String(umum.nomor_induk || "-"))}
         {baris("Nama lengkap", String(umum.nama_lengkap || "-"))}
-        {baris(
-          "Tanggal masuk pertama",
-          formatTanggal(umum.tgl_masuk_pertama as string | undefined),
-        )}
+        {baris("Tanggal masuk pertama", masukPertama)}
         {baris("Profil", ada("profil") ? "Terisi" : "Belum diisi")}
         {baris("Identitas", ada("identitas") ? "Terisi" : "Belum diisi")}
-        {BERULANG.map((b) =>
-          baris(NAMA_BAGIAN[b], `${jumlahBaris(data, b)} baris`),
-        )}
-        {baris("Kontrak", ada("kontrak") ? "Terisi" : "Belum diisi")}
+        {BERULANG.map((b) => baris(NAMA_BAGIAN[b], `${jumlahBaris(data, b)} baris`))}
+        {baris("Kontrak awal (wajib)", ada("kontrak") ? "Terisi" : "Belum diisi")}
         {baris("Penempatan", ada("penempatan") ? "Terisi" : "Belum diisi")}
-        {baris("Atasan", ada("atasan") ? "Terisi" : "Belum diisi")}
       </div>
 
       {hasil?.jenis === "lolos" && (
@@ -207,7 +198,9 @@ export default function LangkahTinjau({
             <button
               type="button"
               onClick={() => keLangkah(langkahUntuk(hasil.lokasi!.langkah))}
-              className="mt-3 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-100">
+              className="mt-3 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-sm
+                font-medium text-red-700 transition hover:bg-red-100"
+            >
               Buka langkah {langkahUntuk(hasil.lokasi.langkah)}
             </button>
           )}
@@ -219,7 +212,10 @@ export default function LangkahTinjau({
           type="button"
           onClick={periksa}
           disabled={bekerja !== null}
-          className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50">
+          className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2
+            text-sm font-medium text-gray-700 transition hover:bg-gray-100
+            disabled:cursor-not-allowed disabled:opacity-50"
+        >
           {bekerja === "periksa" ? (
             <LoaderCircle size={16} className="animate-spin" />
           ) : (
@@ -232,10 +228,11 @@ export default function LangkahTinjau({
           type="button"
           onClick={simpan}
           disabled={bekerja !== null}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
-          {bekerja === "simpan" && (
-            <LoaderCircle size={16} className="animate-spin" />
-          )}
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
+            font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed
+            disabled:opacity-50"
+        >
+          {bekerja === "simpan" && <LoaderCircle size={16} className="animate-spin" />}
           <span>Simpan karyawan</span>
         </button>
       </div>

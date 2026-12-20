@@ -2,7 +2,6 @@
 
 namespace App\Service;
 
-use App\Models\KaryawanAtasan;
 use App\Models\KaryawanKontrak;
 use App\Models\KaryawanPenempatan;
 use App\Models\MasterDepartemen;
@@ -16,7 +15,6 @@ use App\Service\Concerns\PeriodeKaryawan;
 use App\Service\Concerns\RunsInTransaction;
 use Illuminate\Support\Facades\DB;
 
-/** Penempatan (perusahaan, divisi, departemen, jabatan) karyawan. */
 class KaryawanPenempatanService
 {
     use GeneratesAuditData, RunsInTransaction, NormalizesText, BantuanKaryawan, PeriodeKaryawan;
@@ -47,6 +45,8 @@ class KaryawanPenempatanService
     /**
      * Memeriksa kesesuaian perusahaan, divisi, departemen, dan jabatan.
      * Divisi diturunkan dari departemen bila departemen dipilih.
+     *
+     * @return array{kd_perusahaan:string,kd_divisi:?string,kd_departemen:?string,kd_jabatan:string,kd_jenis_penempatan:string}
      */
     private function validasiStruktur(array $d): array
     {
@@ -79,6 +79,19 @@ class KaryawanPenempatanService
         $this->pastikan($jabatan && $jabatan->status === 'AKTIF', 'Jabatan tidak ditemukan atau tidak aktif');
         $this->pastikan($jabatan->kd_perusahaan === $perusahaan->kd_perusahaan, 'Jabatan bukan milik perusahaan yang dipilih');
 
+        // Jabatan yang terikat ke departemen atau divisi hanya boleh dipakai di sana (jabatan umum bebas)
+        if (!empty($jabatan->kd_departemen)) {
+            $this->pastikan(
+                $kdDept === $jabatan->kd_departemen,
+                'Jabatan ini milik departemen lain. Pilih departemen yang sesuai dengan jabatannya',
+            );
+        } elseif (!empty($jabatan->kd_divisi)) {
+            $this->pastikan(
+                $kdDivisi === $jabatan->kd_divisi,
+                'Jabatan ini milik divisi lain. Pilih divisi yang sesuai dengan jabatannya',
+            );
+        }
+
         return [
             'kd_perusahaan'       => $perusahaan->kd_perusahaan,
             'kd_divisi'           => $kdDivisi,
@@ -88,17 +101,32 @@ class KaryawanPenempatanService
         ];
     }
 
-    /** Penempatan utama wajib didukung kontrak yang meliputi tanggal mulainya di perusahaan yang sama. */
-    private function pastikanAdaKontrak(string $kdKaryawan, string $kdPerusahaan, string $mulai): void
+    private function pastikanAdaKontrak(string $kdKaryawan, string $kdPerusahaan, string $mulai): KaryawanKontrak
     {
-        $ada = KaryawanKontrak::where('kd_karyawan', $kdKaryawan)
+        $kontrak = KaryawanKontrak::where('kd_karyawan', $kdKaryawan)
             ->where('kd_perusahaan', $kdPerusahaan)
             ->where('dibatalkan', 'TIDAK')
             ->where('tgl_efektif', '<=', $mulai)
             ->where(fn($q) => $q->whereNull('tgl_selesai')->orWhere('tgl_selesai', '>=', $mulai))
-            ->exists();
+            ->orderByDesc('tgl_efektif')
+            ->first();
 
-        $this->pastikan($ada, 'Karyawan belum punya kontrak di perusahaan ini pada tanggal tersebut. Buat kontraknya lebih dulu');
+        $this->pastikan($kontrak, 'Karyawan belum punya kontrak di perusahaan ini pada tanggal tersebut. Buat kontraknya lebih dulu');
+
+        return $kontrak;
+    }
+
+    private function peringatanMelewatiKontrak(KaryawanKontrak $kontrak, ?string $selesai): array
+    {
+        if ($kontrak->tgl_selesai === null) {
+            return [];
+        }
+
+        if ($selesai !== null && $selesai <= $kontrak->tgl_selesai) {
+            return [];
+        }
+
+        return ['Penempatan melewati masa kontrak yang berakhir pada ' . $kontrak->tgl_selesai . '. Perpanjang kontraknya sebelum tanggal itu atau isi tanggal selesai penempatan'];
     }
 
     private function ambilTanggal(array $d): array
@@ -153,17 +181,13 @@ class KaryawanPenempatanService
         return $kd;
     }
 
-    /** Peringatan bila atasan perlu ditinjau ulang setelah penempatan berubah. */
     private function peringatanAtasan(string $kdKaryawan): array
     {
-        return KaryawanAtasan::where('kd_karyawan', $kdKaryawan)->where('dibatalkan', 'TIDAK')->whereNull('tgl_selesai')->exists()
+        return \App\Models\KaryawanAtasan::where('kd_karyawan', $kdKaryawan)->where('dibatalkan', 'TIDAK')->whereNull('tgl_selesai')->exists()
             ? ['Penempatan berubah. Periksa kembali apakah atasan langsung masih sesuai']
             : [];
     }
 
-    // ---------------------------------------------------------------- proses
-
-    /** Penempatan pertama, atau penempatan tambahan. Untuk pindah posisi utama gunakan mutasi. */
     public function prosesTempatkan(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -175,8 +199,11 @@ class KaryawanPenempatanService
 
         $struktur = $this->validasiStruktur($d);
 
+        $peringatan = [];
+
         if ($sifat === 'UTAMA') {
-            $this->pastikanAdaKontrak($kdKaryawan, $struktur['kd_perusahaan'], $mulai);
+            $kontrak    = $this->pastikanAdaKontrak($kdKaryawan, $struktur['kd_perusahaan'], $mulai);
+            $peringatan = $this->peringatanMelewatiKontrak($kontrak, $selesai);
 
             $bentrok = $this->utamaBentrok($kdKaryawan, $mulai, $selesai);
             $this->pastikan(!$bentrok, 'Karyawan sudah punya penempatan utama pada periode ini. Gunakan Mutasi untuk memindahkannya');
@@ -186,10 +213,9 @@ class KaryawanPenempatanService
 
         $this->sinkron->sinkron($kdKaryawan);
 
-        return ['kd_penempatan' => $kd, 'peringatan' => $sifat === 'UTAMA' ? $this->peringatanAtasan($kdKaryawan) : []];
+        return ['kd_penempatan' => $kd, 'peringatan' => array_merge($peringatan, $sifat === 'UTAMA' ? $this->peringatanAtasan($kdKaryawan) : [])];
     }
 
-    /** Pindah posisi utama di perusahaan yang sama: penempatan lama ditutup sehari sebelum tanggal mutasi. */
     public function prosesMutasi(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -225,14 +251,6 @@ class KaryawanPenempatanService
         return ['kd_penempatan' => $kd, 'kd_penempatan_lama' => $lama->kd_penempatan, 'peringatan' => $this->peringatanAtasan($kdKaryawan)];
     }
 
-    /**
-     * Pindah ke perusahaan lain dalam satu transaksi:
-     * kontrak dan penempatan lama ditutup (sebab MUTASI) sehari sebelum tanggal efektif,
-     * lalu kontrak dan penempatan baru dibuat mulai tanggal efektif.
-     *
-     * $d: tgl_efektif, kontrak: {kd_perusahaan, kd_jenis_kontrak, tgl_selesai?, nomor_kontrak?},
-     *     penempatan: {kd_perusahaan, kd_divisi?, kd_departemen?, kd_jabatan, kd_jenis_penempatan, nomor_sk?, tgl_sk?, alasan?}
-     */
     public function prosesPindahPerusahaan(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -306,7 +324,6 @@ class KaryawanPenempatanService
         ];
     }
 
-    /** Menutup penempatan (selesai di tanggal tertentu) tanpa membuat penempatan baru. */
     public function prosesTutup(string $kdPenempatan, ?string $tglSelesai, ?string $alasan, $actor): array
     {
         $p = KaryawanPenempatan::lockForUpdate()->find($kdPenempatan);
@@ -363,8 +380,6 @@ class KaryawanPenempatanService
 
         return ['kd_penempatan' => $p->kd_penempatan, 'dibuka_kembali' => $dibuka];
     }
-
-    // ---------------------------------------------------------------- publik
 
     public function tempatkan(string $kd, array $d, $actor): array
     {

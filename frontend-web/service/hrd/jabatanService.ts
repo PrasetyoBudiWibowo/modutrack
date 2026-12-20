@@ -5,6 +5,8 @@ export type Jabatan = {
   kd_perusahaan: string;
   kd_level_jabatan: string;
   kd_induk: string | null;
+  kd_divisi: string | null;
+  kd_departemen: string | null;
   kode: string;
   nama_jabatan: string;
   keterangan: string | null;
@@ -15,6 +17,8 @@ export type Jabatan = {
   nama_level: string | null;
   urutan_level: number | null;
   nama_induk: string | null;
+  nama_divisi: string | null;
+  nama_departemen: string | null;
   jumlah_bawahan: number;
   jumlah_bawahan_aktif: number;
 };
@@ -32,10 +36,31 @@ export type OpsiLevel = {
   urutan: number;
 };
 
+export type OpsiDivisiJabatan = {
+  kd_divisi: string;
+  kd_perusahaan: string;
+  nama_divisi: string;
+};
+
+export type OpsiDepartemenJabatan = {
+  kd_departemen: string;
+  kd_perusahaan: string;
+  kd_divisi: string | null;
+  nama_departemen: string;
+  nama_divisi: string | null;
+};
+
+export type OpsiStrukturJabatan = {
+  divisi: OpsiDivisiJabatan[];
+  departemen: OpsiDepartemenJabatan[];
+};
+
 export type JabatanInput = {
   kd_perusahaan: string;
   kd_level_jabatan: string;
   kd_induk: string;
+  kd_divisi: string;
+  kd_departemen: string;
   kode: string;
   nama_jabatan: string;
   keterangan: string;
@@ -47,6 +72,8 @@ export type JabatanInputErrors = {
 
 export type JabatanUpdateInput = {
   kd_level_jabatan: string;
+  kd_divisi: string;
+  kd_departemen: string;
   kode: string;
   nama_jabatan: string;
   keterangan: string;
@@ -91,6 +118,13 @@ export const getOpsiLevelJabatan = async () => {
   return res.data;
 };
 
+export const getOpsiDepartemenJabatan = async (kd_perusahaan: string) => {
+  const res = await api.get("/jabatan/opsi/departemen", {
+    params: { kd_perusahaan },
+  });
+  return res.data;
+};
+
 export const getRiwayatJabatan = async (kd_jabatan: string) => {
   const res = await api.get(`/jabatan/${kd_jabatan}/riwayat`);
   return res.data;
@@ -101,26 +135,17 @@ export const createJabatan = async (data: JabatanInput) => {
   return res.data;
 };
 
-export const updateJabatan = async (
-  kd_jabatan: string,
-  data: JabatanUpdateInput,
-) => {
+export const updateJabatan = async (kd_jabatan: string, data: JabatanUpdateInput) => {
   const res = await api.put(`/jabatan/${kd_jabatan}`, data);
   return res.data;
 };
 
-export const updateIndukJabatan = async (
-  kd_jabatan: string,
-  data: JabatanIndukInput,
-) => {
+export const updateIndukJabatan = async (kd_jabatan: string, data: JabatanIndukInput) => {
   const res = await api.patch(`/jabatan/${kd_jabatan}/induk`, data);
   return res.data;
 };
 
-export const toggleStatusJabatan = async (
-  kd_jabatan: string,
-  data: JabatanStatusInput,
-) => {
+export const toggleStatusJabatan = async (kd_jabatan: string, data: JabatanStatusInput) => {
   const res = await api.patch(`/jabatan/${kd_jabatan}/toggle-status`, data);
   return res.data;
 };

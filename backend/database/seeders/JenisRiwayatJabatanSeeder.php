@@ -16,6 +16,8 @@ class JenisRiwayatJabatanSeeder extends Seeder
         ['kd' => 'JRJB-SISTEM-0006', 'kode' => 'PINDAH_INDUK',    'nama' => 'Pindah atasan',      'keterangan' => 'Jabatan dipindahkan ke bawah atasan yang lain'],
         ['kd' => 'JRJB-SISTEM-0007', 'kode' => 'NONAKTIF',        'nama' => 'Dinonaktifkan',      'keterangan' => 'Jabatan dinonaktifkan'],
         ['kd' => 'JRJB-SISTEM-0008', 'kode' => 'AKTIFKAN',        'nama' => 'Diaktifkan kembali', 'keterangan' => 'Jabatan diaktifkan kembali'],
+        ['kd' => 'JRJB-SISTEM-0009', 'kode' => 'UBAH_DEPARTEMEN', 'nama' => 'Ubah departemen',    'keterangan' => 'Departemen tempat jabatan berada berubah'],
+        ['kd' => 'JRJB-SISTEM-0010', 'kode' => 'UBAH_DIVISI',      'nama' => 'Ubah divisi',        'keterangan' => 'Divisi tempat jabatan berada berubah'],
     ];
 
     public function run(): void

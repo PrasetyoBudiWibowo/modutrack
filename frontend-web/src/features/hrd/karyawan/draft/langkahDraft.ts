@@ -16,17 +16,9 @@ export const LANGKAH: Langkah[] = [
   { no: 2, label: "Profil & identitas", bagian: ["profil", "identitas"] },
   { no: 3, label: "Alamat", bagian: ["alamat"] },
   { no: 4, label: "Keluarga", bagian: ["keluarga"] },
-  {
-    no: 5,
-    label: "Pendidikan & pengalaman",
-    bagian: ["pendidikan", "pengalaman"],
-  },
+  { no: 5, label: "Pendidikan & pengalaman", bagian: ["pendidikan", "pengalaman"] },
   { no: 6, label: "Rekening", bagian: ["rekening"] },
-  {
-    no: 7,
-    label: "Kontrak & penempatan",
-    bagian: ["kontrak", "penempatan", "atasan"],
-  },
+  { no: 7, label: "Kontrak & penempatan", bagian: ["kontrak", "penempatan"] },
   { no: 8, label: "Tinjau & simpan", bagian: [] },
 ];
 

@@ -10,12 +10,20 @@ use App\Service\Concerns\RunsInTransaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Draft pengisian karyawan baru. Isi formulir disimpan di server (terenkripsi), per pengguna,
+ * sehingga tidak hilang walau sesi habis atau pindah perangkat.
+ *
+ * Selama draft belum final, isiannya boleh belum lengkap. Semua aturan baru diperiksa saat
+ * "Periksa" atau "Simpan": keduanya menjalankan alur penyimpanan sungguhan dalam satu transaksi
+ * (Periksa lalu membatalkannya), sehingga aturannya tidak pernah punya dua versi.
+ */
 class DraftKaryawanService
 {
     use GeneratesAuditData, RunsInTransaction, NormalizesText, PeriodeKaryawan;
 
     private const MAKS_DRAFT_AKTIF = 20;
-    private const MAKS_BYTE        = 262144;   // 256 KB
+    private const MAKS_BYTE        = 262144;
     private const MAKS_BARIS       = 50;
     private const MAKS_TEKS        = 5000;
 
@@ -55,7 +63,6 @@ class DraftKaryawanService
         private PengaturanHrdService $pengaturan,
     ) {}
 
-
     private function sekarang(): array
     {
         $n = now('Asia/Jakarta');
@@ -63,6 +70,7 @@ class DraftKaryawanService
         return ['tgl_ubah' => $n->toDateString(), 'waktu_ubah' => $n->format('H:i:s')];
     }
 
+    /** Draft milik pengguna ini. Draft orang lain dianggap tidak ada. */
     private function milik(string $kd, $actor, bool $kunci): DraftKaryawan
     {
         $draft = $kunci ? DraftKaryawan::lockForUpdate()->find($kd) : DraftKaryawan::find($kd);
@@ -116,6 +124,11 @@ class DraftKaryawanService
             'waktu_ubah'       => $d->waktu_ubah,
             'kedaluwarsa_pada' => $kedaluwarsa,
         ];
+    }
+
+    private function terisi(mixed $nilai): bool
+    {
+        return $nilai !== null && !(is_string($nilai) && trim($nilai) === '');
     }
 
     private function kosong(array $baris): bool
@@ -185,7 +198,6 @@ class DraftKaryawanService
 
         return $nama === '' ? 'Karyawan baru' : mb_substr($nama, 0, 150, 'UTF-8');
     }
-
 
     public function daftar($actor): array
     {
@@ -274,7 +286,6 @@ class DraftKaryawanService
             ->update(['status' => 'KEDALUWARSA', 'data' => null]);
     }
 
-
     private function bagian(string $kunci, ?int $indeks, \Closure $aksi): mixed
     {
         $this->galat = ['langkah' => $kunci, 'indeks' => $indeks];
@@ -309,9 +320,19 @@ class DraftKaryawanService
         $data       = $draft->data ?? [];
         $peringatan = [];
 
+        $kontrak = $data['kontrak'] ?? [];
+
         $pokok = array_merge($data['umum'] ?? [], $data['profil'] ?? [], $data['identitas'] ?? []);
 
-        // pokok memuat tiga bagian sekaligus; galatnya ditunjuk ke langkah yang paling mungkin
+        if (!$this->terisi($pokok['tgl_masuk_pertama'] ?? null)) {
+            foreach (['tgl_bergabung', 'tgl_mulai', 'tgl_efektif'] as $kolom) {
+                if ($this->terisi($kontrak[$kolom] ?? null)) {
+                    $pokok['tgl_masuk_pertama'] = $kontrak[$kolom];
+                    break;
+                }
+            }
+        }
+
         $hasil = $this->bagian('umum', null, fn() => $this->wajibBerhasil($this->karyawan->buat($pokok, $actor)));
         $kd    = $hasil['kd_karyawan'];
 
@@ -325,11 +346,14 @@ class DraftKaryawanService
             }
         }
 
-        $kontrak = $data['kontrak'] ?? [];
-        if (!$this->kosong($kontrak)) {
-            $h = $this->bagian('kontrak', null, fn() => $this->kontrak->prosesBuat($kd, $kontrak, $actor));
-            $peringatan = array_merge($peringatan, $h['peringatan'] ?? []);
-        }
+        $this->bagian('kontrak', null, function () use ($kontrak) {
+            if ($this->kosong($kontrak)) {
+                throw new \DomainException('Kontrak awal wajib diisi. Isi perusahaan, jenis kontrak, dan tanggalnya');
+            }
+        });
+
+        $h = $this->bagian('kontrak', null, fn() => $this->kontrak->prosesBuat($kd, $kontrak, $actor));
+        $peringatan = array_merge($peringatan, $h['peringatan'] ?? []);
 
         $penempatan = $data['penempatan'] ?? [];
         if (!$this->kosong($penempatan)) {
@@ -379,6 +403,7 @@ class DraftKaryawanService
         return $this->denganLokasi($hasil);
     }
 
+    /** Menyimpan draft menjadi karyawan, seluruhnya dalam satu transaksi. Gagal di mana pun berarti tidak ada yang tersimpan. */
     public function simpanFinal(string $kd, int $versi, $actor): array
     {
         $this->galat = null;
@@ -388,6 +413,7 @@ class DraftKaryawanService
 
             $r = $this->prosesSimpan($draft, $actor);
 
+            // isi draft dikosongkan: datanya sekarang ada di tabel karyawan
             $draft->update([
                 'status'      => 'DISIMPAN',
                 'kd_karyawan' => $r['kd_karyawan'],

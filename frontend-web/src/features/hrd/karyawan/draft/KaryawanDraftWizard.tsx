@@ -26,6 +26,10 @@ import { useSimpanOtomatis, type StatusSimpan } from "./useSimpanOtomatis";
 import LangkahDataUmum from "./LangkahDataUmum";
 import LangkahProfilIdentitas from "./LangkahProfilIdentitas";
 import LangkahAlamat from "./LangkahAlamat";
+import LangkahKeluarga from "./LangkahKeluarga";
+import LangkahKontrakPenempatan from "./LangkahKontrakPenempatan";
+import LangkahPendidikanPengalaman from "./LangkahPendidikanPengalaman";
+import LangkahRekening from "./LangkahRekening";
 import LangkahTinjau from "./LangkahTinjau";
 
 function Pemuat() {
@@ -237,14 +241,13 @@ function Wizard({ draft }: { draft: DraftDetail }) {
 
             {aktif === 3 && <LangkahAlamat data={s.data} ubahData={s.ubahData} />}
 
-            {aktif > 3 && aktif < LANGKAH_TERAKHIR && (
-              <div className="py-10 text-center">
-                <h2 className="text-lg font-semibold text-gray-800">{LANGKAH[aktif - 1].label}</h2>
-                <p className="mt-2 text-sm text-gray-500">
-                  Bagian ini menyusul. Untuk sementara, lanjutkan ke langkah berikutnya.
-                </p>
-              </div>
-            )}
+            {aktif === 4 && <LangkahKeluarga data={s.data} ubahData={s.ubahData} />}
+
+            {aktif === 5 && <LangkahPendidikanPengalaman data={s.data} ubahData={s.ubahData} />}
+
+            {aktif === 6 && <LangkahRekening data={s.data} ubahData={s.ubahData} />}
+
+            {aktif === 7 && <LangkahKontrakPenempatan data={s.data} ubahData={s.ubahData} />}
 
             {aktif === LANGKAH_TERAKHIR && (
               <LangkahTinjau

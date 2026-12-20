@@ -220,6 +220,7 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::get('/', [JabatanController::class, 'getAllJabatan'])->middleware('izin:jabatan,lihat,hrd');
         Route::get('/opsi/perusahaan', [JabatanController::class, 'getOpsiPerusahaan'])->middleware('izin:jabatan,lihat,hrd');
         Route::get('/opsi/level', [JabatanController::class, 'getOpsiLevel'])->middleware('izin:jabatan,lihat,hrd');
+        Route::get('/opsi/departemen', [JabatanController::class, 'getOpsiDepartemen'])->middleware('izin:jabatan,lihat,hrd'); // BARU
         Route::get('/{kdJabatan}/riwayat', [JabatanController::class, 'getRiwayatJabatan'])->middleware('izin:jabatan,lihat,hrd')
             ->where('kdJabatan', '[A-Za-z0-9-]+');
 

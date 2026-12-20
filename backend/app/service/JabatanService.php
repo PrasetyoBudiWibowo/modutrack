@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use App\Models\MasterDepartemen;
+use App\Models\MasterDivisi;
 use App\Models\MasterJabatan;
 use App\Models\MasterJenisRiwayatJabatan;
 use App\Models\MasterLevelJabatan;
@@ -15,7 +17,6 @@ class JabatanService
 {
     use GeneratesAuditData, NormalizesText, RunsInTransaction;
 
-    // Kode dan nama hanya perlu unik di antara jabatan AKTIF pada perusahaan yang sama
     private const PESAN_UNIK = [
         'master_jabatan_kode_aktif_unique' => 'Kode jabatan sudah dipakai jabatan aktif lain di perusahaan ini',
         'master_jabatan_nama_aktif_unique' => 'Nama jabatan sudah dipakai jabatan aktif lain di perusahaan ini',
@@ -102,12 +103,50 @@ class JabatanService
         );
     }
 
+    /**
+     * Divisi dan departemen opsional. Departemen yang dipilih menentukan divisinya;
+     * divisi tanpa departemen berarti jabatan dibatasi ke divisi saja.
+     *
+     * @return array{0:?MasterDivisi,1:?MasterDepartemen}
+     */
+    private function ambilStruktur(?string $kdDivisi, ?string $kdDepartemen, string $kdPerusahaan): array
+    {
+        $departemen = null;
+
+        if ($kdDepartemen) {
+            $departemen = MasterDepartemen::find($kdDepartemen);
+
+            $this->pastikan($departemen && $departemen->status === 'AKTIF', 'Departemen tidak ditemukan atau tidak aktif');
+            $this->pastikan($departemen->kd_perusahaan === $kdPerusahaan, 'Departemen harus berada di perusahaan yang sama');
+
+            $this->pastikan(
+                !$kdDivisi || !$departemen->kd_divisi || $kdDivisi === $departemen->kd_divisi,
+                'Departemen tidak berada di divisi yang dipilih',
+            );
+
+            $kdDivisi = $departemen->kd_divisi ?: $kdDivisi;
+        }
+
+        $divisi = null;
+
+        if ($kdDivisi) {
+            $divisi = MasterDivisi::find($kdDivisi);
+
+            $this->pastikan($divisi && $divisi->status === 'AKTIF', 'Divisi tidak ditemukan atau tidak aktif');
+            $this->pastikan($divisi->kd_perusahaan === $kdPerusahaan, 'Divisi harus berada di perusahaan yang sama');
+        }
+
+        return [$divisi, $departemen];
+    }
+
     public function getAllJabatan(?string $kdPerusahaan = null): array
     {
         $queryJabatan = MasterJabatan::with([
             'perusahaan:kd_perusahaan,kode_cabang,nama',
             'level:kd_level_jabatan,kode,nama,urutan',
             'induk:kd_jabatan,nama_jabatan',
+            'divisi:kd_divisi,nama_divisi',
+            'departemen:kd_departemen,kd_divisi,nama_departemen',
         ])->orderBy('nama_jabatan', 'ASC');
 
         if ($kdPerusahaan) {
@@ -124,11 +163,15 @@ class JabatanService
             'kd_perusahaan',
             'kd_level_jabatan',
             'kd_induk',
+            'kd_divisi',
+            'kd_departemen',
             'kode',
             'nama_jabatan',
             'keterangan',
             'status',
         ]) + [
+            'nama_divisi'          => $jabatan->divisi?->nama_divisi,
+            'nama_departemen'      => $jabatan->departemen?->nama_departemen,
             'kode_cabang'          => $jabatan->perusahaan?->kode_cabang,
             'nama_perusahaan'      => $jabatan->perusahaan?->nama,
             'kode_level'           => $jabatan->level?->kode,
@@ -159,6 +202,38 @@ class JabatanService
             ->get(['kd_level_jabatan', 'kode', 'nama', 'urutan']);
 
         return $daftarLevel;
+    }
+
+    public function getOpsiDepartemen(?string $kdPerusahaan = null): array
+    {
+        $daftarDivisi = MasterDivisi::where('status', 'AKTIF')
+            ->when($kdPerusahaan, fn($q) => $q->where('kd_perusahaan', $kdPerusahaan))
+            ->orderBy('nama_divisi', 'ASC')
+            ->get(['kd_divisi', 'kd_perusahaan', 'nama_divisi'])
+            ->map(fn($d) => [
+                'kd_divisi'     => $d->kd_divisi,
+                'kd_perusahaan' => $d->kd_perusahaan,
+                'nama_divisi'   => $d->nama_divisi,
+            ])
+            ->values()
+            ->all();
+
+        $daftarDepartemen = MasterDepartemen::with('divisi:kd_divisi,nama_divisi')
+            ->where('status', 'AKTIF')
+            ->when($kdPerusahaan, fn($q) => $q->where('kd_perusahaan', $kdPerusahaan))
+            ->orderBy('nama_departemen', 'ASC')
+            ->get(['kd_departemen', 'kd_perusahaan', 'kd_divisi', 'nama_departemen'])
+            ->map(fn($d) => [
+                'kd_departemen'   => $d->kd_departemen,
+                'kd_perusahaan'   => $d->kd_perusahaan,
+                'kd_divisi'       => $d->kd_divisi,
+                'nama_departemen' => $d->nama_departemen,
+                'nama_divisi'     => $d->divisi?->nama_divisi,
+            ])
+            ->values()
+            ->all();
+
+        return ['divisi' => $daftarDivisi, 'departemen' => $daftarDepartemen];
     }
 
     public function getRiwayatJabatan(string $kdJabatan): ?array
@@ -208,6 +283,8 @@ class JabatanService
                 $this->pastikan($induk->kd_perusahaan === $perusahaan->kd_perusahaan, 'Atasan harus berada di perusahaan yang sama');
             }
 
+            [$divisi, $departemen] = $this->ambilStruktur($data['kd_divisi'] ?? null, $data['kd_departemen'] ?? null, $perusahaan->kd_perusahaan);
+
             $this->pastikanKodeNamaBebas($perusahaan->kd_perusahaan, $data['kode'], $data['nama_jabatan']);
 
             $kdJabatan = $this->nextCode(MasterJabatan::class, 'kd_jabatan', 'JBT');
@@ -217,6 +294,8 @@ class JabatanService
                 'kd_perusahaan'    => $perusahaan->kd_perusahaan,
                 'kd_level_jabatan' => $level->kd_level_jabatan,
                 'kd_induk'         => $induk?->kd_jabatan,
+                'kd_divisi'        => $divisi?->kd_divisi,
+                'kd_departemen'    => $departemen?->kd_departemen,
                 'kode'             => $data['kode'],
                 'nama_jabatan'     => $data['nama_jabatan'],
                 'keterangan'       => $data['keterangan'] ?? null,
@@ -239,6 +318,10 @@ class JabatanService
                     'nama_level'       => $level->nama,
                     'kd_induk'         => $induk?->kd_jabatan,
                     'nama_induk'       => $induk?->nama_jabatan,
+                    'kd_divisi'        => $divisi?->kd_divisi,
+                    'nama_divisi'      => $divisi?->nama_divisi,
+                    'kd_departemen'    => $departemen?->kd_departemen,
+                    'nama_departemen'  => $departemen?->nama_departemen,
                 ],
                 now()->toDateString(),
                 null,
@@ -271,6 +354,21 @@ class JabatanService
                 $this->pastikanKodeNamaBebas($jabatan->kd_perusahaan, $data['kode'], $data['nama_jabatan'], $kdJabatan);
             }
 
+            // Tidak mengirim kd_divisi / kd_departemen berarti bagian itu tidak diubah
+            $divisiLama     = $jabatan->divisi;
+            $departemenLama = $jabatan->departemen;
+            $divisiBaru     = $divisiLama;
+            $departemenBaru = $departemenLama;
+
+            if (array_key_exists('kd_divisi', $data) || array_key_exists('kd_departemen', $data)) {
+                $kdDivisiBaru = array_key_exists('kd_divisi', $data) ? ($data['kd_divisi'] ?: null) : $jabatan->kd_divisi;
+                $kdDeptBaru   = array_key_exists('kd_departemen', $data) ? ($data['kd_departemen'] ?: null) : $jabatan->kd_departemen;
+
+                if ($kdDivisiBaru !== $jabatan->kd_divisi || $kdDeptBaru !== $jabatan->kd_departemen) {
+                    [$divisiBaru, $departemenBaru] = $this->ambilStruktur($kdDivisiBaru, $kdDeptBaru, $jabatan->kd_perusahaan);
+                }
+            }
+
             $levelLama = $jabatan->level;
 
             $dataLama = [
@@ -279,6 +377,10 @@ class JabatanService
                 'keterangan'       => $jabatan->keterangan,
                 'kd_level_jabatan' => $jabatan->kd_level_jabatan,
                 'nama_level'       => $levelLama?->nama,
+                'kd_divisi'        => $jabatan->kd_divisi,
+                'nama_divisi'      => $divisiLama?->nama_divisi,
+                'kd_departemen'    => $jabatan->kd_departemen,
+                'nama_departemen'  => $departemenLama?->nama_departemen,
             ];
 
             $dataBaru = [
@@ -287,6 +389,10 @@ class JabatanService
                 'keterangan'       => $data['keterangan'] ?? null,
                 'kd_level_jabatan' => $levelBaru->kd_level_jabatan,
                 'nama_level'       => $levelBaru->nama,
+                'kd_divisi'        => $divisiBaru?->kd_divisi,
+                'nama_divisi'      => $divisiBaru?->nama_divisi,
+                'kd_departemen'    => $departemenBaru?->kd_departemen,
+                'nama_departemen'  => $departemenBaru?->nama_departemen,
             ];
 
             $perubahanRiwayat = array_filter([
@@ -294,6 +400,8 @@ class JabatanService
                 'UBAH_KODE'       => $this->buildSelisihData($dataLama, $dataBaru, ['kode']),
                 'UBAH_KETERANGAN' => $this->buildSelisihData($dataLama, $dataBaru, ['keterangan']),
                 'UBAH_LEVEL'      => $this->buildSelisihData($dataLama, $dataBaru, ['kd_level_jabatan', 'nama_level']),
+                'UBAH_DIVISI'     => $this->buildSelisihData($dataLama, $dataBaru, ['kd_divisi', 'nama_divisi']),
+                'UBAH_DEPARTEMEN' => $this->buildSelisihData($dataLama, $dataBaru, ['kd_departemen', 'nama_departemen']),
             ]);
 
             $this->pastikan($perubahanRiwayat, 'Tidak ada perubahan yang disimpan');
@@ -303,6 +411,8 @@ class JabatanService
                 'nama_jabatan'     => $dataBaru['nama_jabatan'],
                 'keterangan'       => $dataBaru['keterangan'],
                 'kd_level_jabatan' => $dataBaru['kd_level_jabatan'],
+                'kd_divisi'        => $dataBaru['kd_divisi'],
+                'kd_departemen'    => $dataBaru['kd_departemen'],
             ]);
 
             $tglBerlaku = $data['tgl_berlaku'] ?? now()->toDateString();
@@ -397,6 +507,18 @@ class JabatanService
 
             $level = MasterLevelJabatan::find($jabatan->kd_level_jabatan);
             $this->pastikan($level && $level->status === 'AKTIF', 'Level jabatan ini masih nonaktif. Aktifkan levelnya atau ganti levelnya terlebih dahulu');
+
+            if ($jabatan->kd_divisi) {
+                $divisi = MasterDivisi::find($jabatan->kd_divisi);
+
+                $this->pastikan($divisi && $divisi->status === 'AKTIF', 'Divisi jabatan ini masih nonaktif. Aktifkan divisinya atau ganti divisi jabatannya terlebih dahulu');
+            }
+
+            if ($jabatan->kd_departemen) {
+                $departemen = MasterDepartemen::find($jabatan->kd_departemen);
+
+                $this->pastikan($departemen && $departemen->status === 'AKTIF', 'Departemen jabatan ini masih nonaktif. Aktifkan departemennya atau ganti departemen jabatannya terlebih dahulu');
+            }
 
             if ($jabatan->kd_induk) {
                 $induk = MasterJabatan::find($jabatan->kd_induk);

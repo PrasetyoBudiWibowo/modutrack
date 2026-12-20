@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Service\Concerns\PeriodeKaryawan;
 use Illuminate\Support\Facades\DB;
 
+/** Pembacaan data karyawan untuk halaman web (daftar, detail, riwayat perubahan, opsi form). */
 class KaryawanQueryService
 {
     use PeriodeKaryawan;
@@ -119,7 +120,6 @@ class KaryawanQueryService
         return ['umum' => $umum, 'profil' => $profil];
     }
 
-    /** Riwayat perubahan (jejak audit) satu karyawan, terbaru di atas. */
     public function riwayatPerubahan(string $kd, ?string $bagian, int $page = 1, int $perPage = 50): array
     {
         $q = DB::table('riwayat_karyawan as r')
@@ -154,35 +154,35 @@ class KaryawanQueryService
         return ['data' => $data, 'total' => $hal->total(), 'page' => $hal->currentPage(), 'per_page' => $hal->perPage(), 'last_page' => $hal->lastPage()];
     }
 
-    /** Pilihan umum untuk form (referensi aktif). */
     public function opsi(): array
     {
         $aktif = fn(string $tabel, array $kolom, string $urut) => DB::table($tabel)->where('status', 'AKTIF')->orderBy($urut)->get($kolom);
 
         return [
-            'perusahaan'       => $aktif('master_perusahaan', ['kd_perusahaan', 'nama'], 'nama'),
-            'jenis_kontrak'    => DB::table('master_jenis_kontrak')->where('status', 'AKTIF')->orderBy('nama')
+            'perusahaan'      => $aktif('master_perusahaan', ['kd_perusahaan', 'nama'], 'nama'),
+            'jenis_kontrak'   => DB::table('master_jenis_kontrak')->where('status', 'AKTIF')->orderBy('nama')
                 ->get(['kd_jenis_kontrak', 'kode', 'nama', 'wajib_tanggal', 'wajib_dokumen']),
             'jenis_penempatan' => $aktif('master_jenis_penempatan', ['kd_jenis_penempatan', 'kode', 'nama'], 'nama'),
-            'alasan_keluar'    => DB::table('master_alasan_keluar')->where('status', 'AKTIF')->orderBy('nama')
+            'alasan_keluar'   => DB::table('master_alasan_keluar')->where('status', 'AKTIF')->orderBy('nama')
                 ->get(['kd_alasan_keluar', 'kode', 'nama', 'bisa_dipekerjakan_lagi']),
         ];
     }
 
-    /** Divisi, departemen, dan jabatan milik satu perusahaan (untuk form penempatan). */
     public function opsiStruktur(string $kdPerusahaan): array
     {
         return [
-            'divisi'     => DB::table('master_divisi')->where('kd_perusahaan', $kdPerusahaan)->where('status', 'AKTIF')
+            'divisi'      => DB::table('master_divisi')->where('kd_perusahaan', $kdPerusahaan)->where('status', 'AKTIF')
                 ->orderBy('nama_divisi')->get(['kd_divisi', 'nama_divisi']),
-            'departemen' => DB::table('master_departemen')->where('kd_perusahaan', $kdPerusahaan)->where('status', 'AKTIF')
+            'departemen'  => DB::table('master_departemen')->where('kd_perusahaan', $kdPerusahaan)->where('status', 'AKTIF')
                 ->orderBy('nama_departemen')->get(['kd_departemen', 'kd_divisi', 'nama_departemen']),
-            'jabatan'    => DB::table('master_jabatan')->where('kd_perusahaan', $kdPerusahaan)->where('status', 'AKTIF')
-                ->orderBy('nama_jabatan')->get(['kd_jabatan', 'nama_jabatan']),
+            // kd_departemen kosong = jabatan umum; kd_divisi diturunkan dari departemennya
+            'jabatan'     => DB::table('master_jabatan as j')
+                ->leftJoin('master_departemen as d', 'd.kd_departemen', '=', 'j.kd_departemen')
+                ->where('j.kd_perusahaan', $kdPerusahaan)->where('j.status', 'AKTIF')
+                ->orderBy('j.nama_jabatan')->get(['j.kd_jabatan', 'j.nama_jabatan', 'j.kd_departemen', 'd.kd_divisi']),
         ];
     }
 
-    /** Pilihan atasan: karyawan lain yang belum keluar. Pencarian wajib agar daftar tidak besar. */
     public function opsiAtasan(string $kdKaryawan, string $cari): array
     {
         $kata = '%' . addcslashes(mb_strtolower(trim($cari)), '%_\\') . '%';

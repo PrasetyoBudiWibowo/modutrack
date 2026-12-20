@@ -19,8 +19,8 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-gray-800">Data umum</h2>
         <p className="mt-1 text-sm text-gray-500">
-          Hanya nomor induk dan nama lengkap yang wajib. Isian lain bisa
-          dilengkapi sekarang atau nanti.
+          Hanya nomor induk dan nama lengkap yang wajib. Isian lain bisa dilengkapi sekarang atau
+          nanti.
         </p>
       </div>
 
@@ -28,7 +28,8 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
         <Field
           label="Nomor induk"
           wajib
-          hint="Huruf, angka, titik, garis miring, dan strip. Harus unik.">
+          hint="Huruf, angka, titik, garis miring, dan strip. Harus unik."
+        >
           <input
             className={inputCls}
             value={nilai("nomor_induk")}
@@ -84,7 +85,10 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
           />
         </Field>
 
-        <Field label="Tanggal masuk pertama">
+        <Field
+          label="Tanggal masuk pertama"
+          hint="Boleh dikosongkan. Saat disimpan akan terisi otomatis dari tanggal bergabung (atau awal kontrak)."
+        >
           <input
             type="date"
             className={inputCls}
