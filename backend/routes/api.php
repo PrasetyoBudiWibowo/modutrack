@@ -25,6 +25,13 @@ use App\Http\Controllers\API\ImportLevelJabatanController;
 use App\Http\Controllers\API\JabatanController;
 use App\Http\Controllers\API\ImportJabatanController;
 use App\Http\Controllers\API\ExportJabatanController;
+use App\Http\Controllers\API\KaryawanController;
+use App\Http\Controllers\API\KaryawanKontrakController;
+use App\Http\Controllers\API\KaryawanPenempatanController;
+use App\Http\Controllers\API\KaryawanAtasanController;
+use App\Http\Controllers\API\KaryawanStatusKerjaController;
+use App\Http\Controllers\API\KaryawanRincianController;
+use App\Http\Controllers\API\DraftKaryawanController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -223,6 +230,69 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
             ->where('kdJabatan', '[A-Za-z0-9-]+');
         Route::patch('/{kdJabatan}/toggle-status', [JabatanController::class, 'toggleStatusJabatan'])->middleware('izin:jabatan,hapus,hrd')
             ->where('kdJabatan', '[A-Za-z0-9-]+');
+    });
+
+    Route::prefix('karyawan')->group(function () {
+        $kd = '[A-Za-z0-9-]+';
+
+        // --- baca ---
+        Route::get('/', [KaryawanController::class, 'index'])->middleware('izin:karyawan,lihat,hrd');
+        Route::get('/opsi', [KaryawanController::class, 'opsi'])->middleware('izin:karyawan,lihat,hrd');
+        Route::get('/opsi/struktur', [KaryawanController::class, 'opsiStruktur'])->middleware('izin:karyawan,lihat,hrd');
+        Route::get('/{kd}', [KaryawanController::class, 'show'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/riwayat-perubahan', [KaryawanController::class, 'riwayatPerubahan'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/kontrak', [KaryawanKontrakController::class, 'index'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/penempatan', [KaryawanPenempatanController::class, 'index'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/atasan', [KaryawanAtasanController::class, 'index'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/atasan/usulan', [KaryawanAtasanController::class, 'usulan'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/atasan/cari', [KaryawanAtasanController::class, 'cari'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::get('/{kd}/status-kerja', [KaryawanStatusKerjaController::class, 'index'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+
+        Route::post('/', [KaryawanController::class, 'store'])->middleware('izin:karyawan,insert,hrd');
+        Route::post('/{kd}/kontrak', [KaryawanKontrakController::class, 'store'])->middleware('izin:karyawan,insert,hrd')->where('kd', $kd);
+        Route::post('/{kd}/penempatan', [KaryawanPenempatanController::class, 'store'])->middleware('izin:karyawan,insert,hrd')->where('kd', $kd);
+        Route::post('/{kd}/atasan', [KaryawanAtasanController::class, 'store'])->middleware('izin:karyawan,insert,hrd')->where('kd', $kd);
+
+        Route::put('/{kd}', [KaryawanController::class, 'update'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+        Route::post('/{kd}/kontrak/angkat-tetap', [KaryawanKontrakController::class, 'angkatTetap'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+        Route::post('/kontrak/{kdKontrak}/perpanjang', [KaryawanKontrakController::class, 'perpanjang'])->middleware('izin:karyawan,edit,hrd')->where('kdKontrak', $kd);
+        Route::post('/kontrak/{kdKontrak}/akhiri', [KaryawanKontrakController::class, 'akhiri'])->middleware('izin:karyawan,edit,hrd')->where('kdKontrak', $kd);
+        Route::post('/{kd}/penempatan/mutasi', [KaryawanPenempatanController::class, 'mutasi'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+        Route::post('/{kd}/penempatan/pindah-perusahaan', [KaryawanPenempatanController::class, 'pindahPerusahaan'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+        Route::post('/penempatan/{kdPenempatan}/tutup', [KaryawanPenempatanController::class, 'tutup'])->middleware('izin:karyawan,edit,hrd')->where('kdPenempatan', $kd);
+        Route::post('/atasan/{kdAtasan}/tutup', [KaryawanAtasanController::class, 'tutup'])->middleware('izin:karyawan,edit,hrd')->where('kdAtasan', $kd);
+        Route::post('/{kd}/status-kerja', [KaryawanStatusKerjaController::class, 'ubah'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+
+        Route::post('/{kd}/keluar', [KaryawanStatusKerjaController::class, 'keluar'])->middleware('izin:karyawan,hapus,hrd')->where('kd', $kd);
+        Route::post('/kontrak/{kdKontrak}/batalkan', [KaryawanKontrakController::class, 'batalkan'])->middleware('izin:karyawan,hapus,hrd')->where('kdKontrak', $kd);
+        Route::post('/penempatan/{kdPenempatan}/batalkan', [KaryawanPenempatanController::class, 'batalkan'])->middleware('izin:karyawan,hapus,hrd')->where('kdPenempatan', $kd);
+        Route::post('/atasan/{kdAtasan}/batalkan', [KaryawanAtasanController::class, 'batalkan'])->middleware('izin:karyawan,hapus,hrd')->where('kdAtasan', $kd);
+        Route::post('/status-kerja/{kdStatus}/batalkan', [KaryawanStatusKerjaController::class, 'batalkan'])->middleware('izin:karyawan,hapus,hrd')->where('kdStatus', $kd);
+
+        Route::get('/opsi/data-pribadi', [KaryawanRincianController::class, 'opsi'])->middleware('izin:karyawan,lihat,hrd');
+        Route::get('/opsi/wilayah', [KaryawanRincianController::class, 'opsiWilayah'])->middleware('izin:karyawan,lihat,hrd');
+
+        Route::get('/{kd}/profil', [KaryawanRincianController::class, 'profil'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::put('/{kd}/profil', [KaryawanRincianController::class, 'ubahProfil'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+        Route::get('/{kd}/identitas', [KaryawanRincianController::class, 'identitas'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::put('/{kd}/identitas', [KaryawanRincianController::class, 'ubahIdentitas'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+
+        foreach (['alamat', 'keluarga', 'rekening', 'pendidikan', 'pengalaman'] as $bagian) {
+            Route::get("/{kd}/$bagian", [KaryawanRincianController::class, 'index'])->defaults('bagian', $bagian)->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+            Route::post("/{kd}/$bagian", [KaryawanRincianController::class, 'store'])->defaults('bagian', $bagian)->middleware('izin:karyawan,insert,hrd')->where('kd', $kd);
+            Route::put("/$bagian/{kdBaris}", [KaryawanRincianController::class, 'update'])->defaults('bagian', $bagian)->middleware('izin:karyawan,edit,hrd')->where('kdBaris', $kd);
+            Route::post("/$bagian/{kdBaris}/nonaktifkan", [KaryawanRincianController::class, 'nonaktifkan'])->defaults('bagian', $bagian)->middleware('izin:karyawan,hapus,hrd')->where('kdBaris', $kd);
+        }
+    });
+
+    Route::prefix('karyawan-draft')->group(function () {
+        Route::get('/', [DraftKaryawanController::class, 'index'])->middleware('izin:karyawan,insert,hrd');
+        Route::post('/', [DraftKaryawanController::class, 'store'])->middleware('izin:karyawan,insert,hrd');
+        Route::get('/{kd}', [DraftKaryawanController::class, 'show'])->middleware('izin:karyawan,insert,hrd');
+        Route::put('/{kd}', [DraftKaryawanController::class, 'update'])->middleware('izin:karyawan,insert,hrd');
+        Route::post('/{kd}/periksa', [DraftKaryawanController::class, 'periksa'])->middleware('izin:karyawan,insert,hrd');
+        Route::post('/{kd}/simpan', [DraftKaryawanController::class, 'simpan'])->middleware('izin:karyawan,insert,hrd');
+        Route::post('/{kd}/buang', [DraftKaryawanController::class, 'buang'])->middleware('izin:karyawan,insert,hrd');
     });
 });
 

@@ -8,6 +8,7 @@ import { ChevronRight, Home } from "lucide-react";
 const MODULE_SLUG = "hrd";
 
 const PAGE_LABELS: Record<string, string> = {
+  karyawan: "Karyawan",
   "tipe-perusahaan": "Tipe Perusahaan",
   "level-jabatan": "Level Jabatan",
   jabatan: "Jabatan",

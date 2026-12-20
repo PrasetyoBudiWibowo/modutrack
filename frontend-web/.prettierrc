@@ -1,0 +1,5 @@
+{
+  "printWidth": 100,
+  "plugins": ["prettier-plugin-tailwindcss", "prettier-plugin-classnames", "prettier-plugin-merge"],
+  "endingPosition": "absolute"
+}

@@ -22,6 +22,7 @@ class KaryawanStatusKerjaService
     public function __construct(
         private KaryawanKontrakService $kontrak,
         private KaryawanSinkronService $sinkron,
+        private KaryawanAkunService $akun,
     ) {}
 
     private function snapshot(KaryawanStatusKerja|array $s): array
@@ -41,6 +42,7 @@ class KaryawanStatusKerjaService
             ->first();
     }
 
+    /** Tidak boleh ada status lain yang mulai pada atau setelah $mulai. */
     private function pastikanTidakAdaSesudah(string $kdKaryawan, string $mulai, ?string $kecuali = null): void
     {
         $ada = KaryawanStatusKerja::where('kd_karyawan', $kdKaryawan)
@@ -65,6 +67,9 @@ class KaryawanStatusKerjaService
         return $kd;
     }
 
+    // ---------------------------------------------------------------- proses
+
+    /** Mengubah antar AKTIF, CUTI_PANJANG, SKORSING; juga mengaktifkan kembali karyawan yang keluar. */
     public function prosesUbah(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -98,7 +103,7 @@ class KaryawanStatusKerjaService
                 'Karyawan ini tidak dapat dipekerjakan kembali (' . ($alasan->nama ?? 'alasan keluar') . ')',
             );
             $this->pastikan($status === 'AKTIF', 'Karyawan yang keluar hanya dapat diaktifkan kembali');
-            $peringatan[] = 'Karyawan diaktifkan kembali. Buat kontrak dan penempatan baru';
+            $peringatan[] = 'Karyawan diaktifkan kembali. Buat kontrak dan penempatan baru. Akun login tidak aktif otomatis; super user perlu mengaktifkannya kembali';
         }
 
         $sebelum = $this->snapshot($lama);
@@ -118,6 +123,12 @@ class KaryawanStatusKerjaService
         return ['kd_status_kerja' => $kd, 'peringatan' => $peringatan];
     }
 
+    /**
+     * Karyawan keluar. Input: tgl_hari_terakhir (hari terakhir bekerja), kd_alasan_keluar, nomor_surat?, catatan?.
+     * Status KELUAR dimulai sehari setelah hari terakhir. Kontrak, penempatan, dan atasan yang masih terbuka
+     * ditutup di hari terakhir. Hari terakhir tidak boleh di masa depan.
+     * Akun login dinonaktifkan mulai tanggal keluar (langsung bila sudah tiba, selain itu oleh tugas harian).
+     */
     public function prosesKeluar(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -143,6 +154,7 @@ class KaryawanStatusKerjaService
         $sebelum = $this->snapshot($lama);
         $lama->update(['tgl_selesai' => $terakhir]);
 
+        // Penempatan terbuka
         $penempatan = KaryawanPenempatan::where('kd_karyawan', $kdKaryawan)
             ->where('dibatalkan', 'TIDAK')
             ->where(fn($q) => $q->whereNull('tgl_selesai')->orWhere('tgl_selesai', '>', $terakhir))
@@ -209,7 +221,14 @@ class KaryawanStatusKerjaService
 
         $this->sinkron->sinkron($kdKaryawan);
 
-        $peringatan = [];
+        // Akun login: nonaktif sekarang bila tanggal keluar sudah tiba
+        $peringatan = $this->akun->prosesNonaktifkanBilaKeluar($kdKaryawan, $actor);
+
+        // Tanggal keluar besok: akun masih aktif sampai tugas harian berjalan
+        if (MasterKaryawan::where('kd_karyawan', $kdKaryawan)->whereNotNull('kd_user')->where('status_kerja', '!=', 'KELUAR')->exists()) {
+            $peringatan[] = "Akun login akan dinonaktifkan otomatis pada tanggal keluar ($keluar)";
+        }
+
         $bawahan = MasterKaryawan::where('kd_atasan', $kdKaryawan)->where('status', 'AKTIF')->count();
         if ($bawahan > 0) {
             $peringatan[] = "Karyawan ini masih menjadi atasan $bawahan karyawan. Tetapkan atasan pengganti";
@@ -218,6 +237,7 @@ class KaryawanStatusKerjaService
         return ['kd_status_kerja' => $kd, 'tgl_keluar' => $keluar, 'peringatan' => $peringatan];
     }
 
+    /** Membatalkan status yang salah input. Status sebelumnya dibuka kembali; kontrak dan penempatan yang sudah ditutup TIDAK dibuka. */
     public function prosesBatalkan(string $kdStatus, ?string $alasan, $actor): array
     {
         $s = KaryawanStatusKerja::lockForUpdate()->find($kdStatus);
@@ -255,7 +275,7 @@ class KaryawanStatusKerjaService
             'kd_status_kerja' => $s->kd_status_kerja,
             'dibuka_kembali'  => $dibuka,
             'peringatan'      => $s->status_kerja === 'KELUAR'
-                ? ['Kontrak, penempatan, dan atasan yang ditutup saat keluar tidak dibuka kembali otomatis. Periksa dan buat ulang bila perlu']
+                ? ['Kontrak, penempatan, dan atasan yang ditutup saat keluar tidak dibuka kembali otomatis. Periksa dan buat ulang bila perlu. Akun login yang sudah dinonaktifkan harus diaktifkan kembali manual oleh super user']
                 : [],
         ];
     }

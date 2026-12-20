@@ -9,7 +9,6 @@ use Illuminate\Validation\ValidationException;
 
 trait RespondsWithService
 {
-    /** $aksi menerima ($validated, $actor) dan mengembalikan array dari service */
     protected function execute(Request $request, string $logName, array $rules, array $messages, Closure $aksi)
     {
         $log = AppLogger::getLogger($logName);
@@ -22,7 +21,7 @@ trait RespondsWithService
                 return response()->json([
                     'status'  => false,
                     'message' => $result['message'],
-                ], $result['code'] ?? 500);
+                ] + (isset($result['errors']) ? ['errors' => $result['errors']] : []), $result['code'] ?? 500);
             }
 
             return response()->json([
