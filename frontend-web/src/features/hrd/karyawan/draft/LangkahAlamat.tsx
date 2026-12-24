@@ -2,6 +2,7 @@ import type { DraftData, Isian } from "@/service/hrd/karyawanDraftService";
 import type { LevelWilayah } from "@/service/hrd/karyawanReferensiService";
 import DaftarBaris from "./DaftarBaris";
 import { Field, inputCls } from "./FieldDraft";
+import PilihSelect from "./PilihSelect";
 import { useWilayah } from "./useWilayah";
 
 type Props = {
@@ -46,19 +47,14 @@ function SelectWilayah({
 
   return (
     <Field label={label} hint={galat ? "Daftar gagal dimuat. Muat ulang halaman." : undefined}>
-      <select
-        className={inputCls}
+      <PilihSelect
+        options={data.map((o) => ({ value: o.id, label: o.nama }))}
         value={nilai}
+        loading={memuat}
         disabled={nonaktif || memuat}
-        onChange={(e) => onPilih(e.target.value)}
-      >
-        <option value="">{memuat ? "Memuat..." : placeholder}</option>
-        {data.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.nama}
-          </option>
-        ))}
-      </select>
+        placeholder={memuat ? "Memuat..." : placeholder}
+        onChange={onPilih}
+      />
     </Field>
   );
 }

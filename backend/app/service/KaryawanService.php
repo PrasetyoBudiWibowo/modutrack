@@ -28,8 +28,8 @@ class KaryawanService
     {
         $d = $this->bersihkanTeks(
             $d,
-            ['nama_lengkap', 'nama_panggilan', 'gelar_depan', 'gelar_belakang', 'keterangan'],
-            ['nomor_induk'],
+            ['gelar_depan', 'gelar_belakang'],
+            ['nomor_induk', 'nama_lengkap', 'nama_panggilan', 'keterangan'],
         );
 
         if (array_key_exists('no_hp', $d)) {
@@ -37,7 +37,6 @@ class KaryawanService
             $d['no_hp'] = $hp === '' ? null : $hp;
         }
 
-        // profil dan identitas: aturan bersama dengan perubahan data pribadi
         return $this->bersihkanProfilIdentitas($d);
     }
 

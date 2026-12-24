@@ -35,12 +35,17 @@ trait DataPribadiKaryawan
     {
         $d = $this->bersihkanTeks(
             $d,
-            ['tempat_lahir', 'agama', 'status_pernikahan', 'kewarganegaraan', 'email_pribadi', 'no_paspor'],
-            ['golongan_darah'],
+            ['agama', 'status_pernikahan', 'email_pribadi', 'no_paspor'],
+            ['tempat_lahir', 'kewarganegaraan', 'golongan_darah'],
         );
 
         if (isset($d['no_paspor'])) {
             $d['no_paspor'] = mb_strtoupper($d['no_paspor'], 'UTF-8');
+        }
+
+        // Tulisan lama "INDONESIA" (mis. dari berkas impor) disamakan menjadi WNI
+        if (($d['kewarganegaraan'] ?? null) === 'INDONESIA') {
+            $d['kewarganegaraan'] = 'WNI';
         }
 
         return $d;
@@ -59,6 +64,10 @@ trait DataPribadiKaryawan
         if (!empty($d['tgl_lahir'])) {
             $this->pastikan($this->tanggalValid($d['tgl_lahir']), 'Tanggal lahir tidak valid');
             $this->pastikan($d['tgl_lahir'] <= $this->hariIni(), 'Tanggal lahir tidak boleh di masa depan');
+        }
+
+        if (!empty($d['kewarganegaraan'])) {
+            $this->pastikan(in_array($d['kewarganegaraan'], ['WNI', 'WNA'], true), 'Kewarganegaraan harus WNI atau WNA');
         }
 
         if (!empty($d['email_pribadi'])) {

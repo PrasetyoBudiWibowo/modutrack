@@ -4,9 +4,8 @@ import Select from "react-select";
 
 export type Option = { value: string; label: string };
 
-export const toOptions = (
-  data: { id: string; nama: string }[] | null,
-): Option[] => (data ?? []).map((o) => ({ value: o.id, label: o.nama }));
+export const toOptions = (data: { id: string; nama: string }[] | null): Option[] =>
+  (data ?? []).map((o) => ({ value: o.id, label: o.nama }));
 
 interface Props {
   id: string;
@@ -40,12 +39,10 @@ export default function SearchSelect({
       placeholder={placeholder}
       isDisabled={disabled}
       isLoading={loading}
-      isClearable
+      isClearable={clearable}
       noOptionsMessage={() => "Tidak ditemukan"}
       loadingMessage={() => "Memuat..."}
-      menuPortalTarget={
-        typeof document !== "undefined" ? document.body : undefined
-      }
+      menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
       styles={{
         menuPortal: (base) => ({ ...base, zIndex: 9999 }),
         control: (base) => ({

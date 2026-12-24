@@ -1,6 +1,10 @@
+import { useEffect } from "react";
 import type { BagianTunggal, DraftData, Isian } from "@/service/hrd/karyawanDraftService";
 import { Field, inputCls } from "./FieldDraft";
+import { todayLocal } from "@/src/lib/format";
+import InputTanggal from "@/src/components/ui/common/InputTanggal";
 import NpwpInput from "./NpwpInput";
+import TempatLahirSelect from "./TempatLahirSelect";
 
 type Props = {
   data: DraftData;
@@ -10,6 +14,7 @@ type Props = {
 const AGAMA = ["Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"];
 const STATUS_NIKAH = ["Belum Menikah", "Menikah", "Cerai Hidup", "Cerai Mati"];
 const GOLONGAN_DARAH = ["A", "B", "AB", "O"];
+const KEWARGANEGARAAN = ["WNI", "WNA"];
 
 export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
   const profil: Isian = data.profil ?? {};
@@ -27,6 +32,16 @@ export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
   const pilihan = (daftar: string[], nilai: string) =>
     nilai && !daftar.includes(nilai) ? [...daftar, nilai] : daftar;
 
+  const kewarganegaraan = p("kewarganegaraan");
+  useEffect(() => {
+    if (kewarganegaraan === "") {
+      ubahData((lama) => ({
+        ...lama,
+        profil: { ...(lama.profil ?? {}), kewarganegaraan: "WNI" },
+      }));
+    }
+  }, [kewarganegaraan, ubahData]);
+
   return (
     <div className="space-y-8">
       <section className="space-y-5">
@@ -43,8 +58,8 @@ export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
               onChange={(e) => isi("profil", "jenis_kelamin", e.target.value)}
             >
               <option value="">Pilih jenis kelamin</option>
-              <option value="L">Laki-laki</option>
-              <option value="P">Perempuan</option>
+              <option value="L">LAKI-LAKI</option>
+              <option value="P">PEREMPUAN</option>
             </select>
           </Field>
 
@@ -64,20 +79,18 @@ export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
           </Field>
 
           <Field label="Tempat lahir">
-            <input
-              className={inputCls}
+            <TempatLahirSelect
               value={p("tempat_lahir")}
-              maxLength={100}
-              onChange={(e) => isi("profil", "tempat_lahir", e.target.value)}
+              onChange={(v) => isi("profil", "tempat_lahir", v)}
             />
           </Field>
 
-          <Field label="Tanggal lahir">
-            <input
-              type="date"
-              className={inputCls}
+          <Field label="Tanggal lahir" hint="Ketik hh/bb/tttt atau pilih dari kalender.">
+            <InputTanggal
               value={p("tgl_lahir")}
-              onChange={(e) => isi("profil", "tgl_lahir", e.target.value)}
+              max={todayLocal()}
+              bukaDi="1995-01-01"
+              onChange={(v) => isi("profil", "tgl_lahir", v)}
             />
           </Field>
 
@@ -90,7 +103,7 @@ export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
               <option value="">Pilih agama</option>
               {pilihan(AGAMA, p("agama")).map((a) => (
                 <option key={a} value={a}>
-                  {a}
+                  {a.toUpperCase()}
                 </option>
               ))}
             </select>
@@ -105,20 +118,24 @@ export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
               <option value="">Pilih status</option>
               {pilihan(STATUS_NIKAH, p("status_pernikahan")).map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {s.toUpperCase()}
                 </option>
               ))}
             </select>
           </Field>
 
           <Field label="Kewarganegaraan">
-            <input
+            <select
               className={inputCls}
-              value={p("kewarganegaraan")}
-              maxLength={60}
-              placeholder="Contoh: Indonesia"
+              value={kewarganegaraan || "WNI"}
               onChange={(e) => isi("profil", "kewarganegaraan", e.target.value)}
-            />
+            >
+              {pilihan(KEWARGANEGARAAN, kewarganegaraan).map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
           </Field>
 
           <Field label="Email pribadi">
@@ -204,11 +221,9 @@ export default function LangkahProfilIdentitas({ data, ubahData }: Props) {
           </Field>
 
           <Field label="Masa berlaku paspor">
-            <input
-              type="date"
-              className={inputCls}
+            <InputTanggal
               value={i("masa_berlaku_paspor")}
-              onChange={(e) => isi("identitas", "masa_berlaku_paspor", e.target.value)}
+              onChange={(v) => isi("identitas", "masa_berlaku_paspor", v)}
             />
           </Field>
         </div>

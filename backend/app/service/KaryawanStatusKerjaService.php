@@ -74,7 +74,7 @@ class KaryawanStatusKerjaService
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
 
-        $d = $this->bersihkanTeks($d, ['nomor_surat', 'catatan']);
+        $d = $this->bersihkanTeks($d, [], ['nomor_surat', 'catatan']);
 
         $status = strtoupper((string) ($d['status_kerja'] ?? ''));
         $mulai  = $d['tgl_mulai'] ?? null;
@@ -133,7 +133,7 @@ class KaryawanStatusKerjaService
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
 
-        $d = $this->bersihkanTeks($d, ['nomor_surat', 'catatan']);
+        $d = $this->bersihkanTeks($d, [], ['nomor_surat', 'catatan']);
 
         $terakhir = $d['tgl_hari_terakhir'] ?? null;
         $this->pastikan($this->tanggalValid($terakhir), 'Tanggal hari terakhir bekerja wajib diisi dan harus valid');
@@ -244,7 +244,7 @@ class KaryawanStatusKerjaService
         $this->pastikan($s && $s->dibatalkan === 'TIDAK', 'Status kerja tidak ditemukan', 404);
         $this->ambilKaryawanTerkunci($s->kd_karyawan);
 
-        $alasan = $this->bersihkanTeks(['a' => $alasan], ['a'])['a'];
+        $alasan = $this->bersihkanTeks(['a' => $alasan], [], ['a'])['a'];
         $this->pastikan($alasan !== null, 'Alasan pembatalan wajib diisi');
 
         $this->pastikan(

@@ -40,7 +40,7 @@ class KaryawanAtasanService
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
 
-        $d = $this->bersihkanTeks($d, ['alasan']);
+        $d = $this->bersihkanTeks($d, [], ['alasan']);
 
         $kdAtasan = $d['kd_atasan'] ?? null;
         $mulai    = $d['tgl_mulai'] ?? null;
@@ -122,7 +122,7 @@ class KaryawanAtasanService
         $this->pastikan($a && $a->dibatalkan === 'TIDAK', 'Data atasan tidak ditemukan', 404);
         $this->ambilKaryawanTerkunci($a->kd_karyawan);
 
-        $alasan = $this->bersihkanTeks(['a' => $alasan], ['a'])['a'];
+        $alasan = $this->bersihkanTeks(['a' => $alasan], [], ['a'])['a'];
         $this->pastikan($alasan !== null, 'Alasan pembatalan wajib diisi');
 
         $dibuka = null;

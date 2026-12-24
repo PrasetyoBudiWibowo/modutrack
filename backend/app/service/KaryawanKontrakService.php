@@ -223,7 +223,7 @@ class KaryawanKontrakService
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
 
-        $d = $this->bersihkanTeks($d, ['nomor_kontrak', 'keterangan']);
+        $d = $this->bersihkanTeks($d, [], ['nomor_kontrak', 'keterangan']);
 
         $perusahaan = $this->ambilPerusahaan($d['kd_perusahaan'] ?? null);
         $jenis      = $this->ambilJenis($d['kd_jenis_kontrak'] ?? null);
@@ -270,7 +270,7 @@ class KaryawanKontrakService
         $lama = $this->ambilKontrakTerkunci($kdKontrakLama);
         $this->ambilKaryawanTerkunci($lama->kd_karyawan);
 
-        $d = $this->bersihkanTeks($d, ['nomor_kontrak', 'keterangan']);
+        $d = $this->bersihkanTeks($d, [], ['nomor_kontrak', 'keterangan']);
 
         $this->pastikan($lama->sebab_berakhir === null, 'Kontrak ini sudah diakhiri atau sudah diperpanjang');
         $this->pastikan($lama->tgl_selesai !== null, 'Kontrak tanpa tanggal selesai tidak dapat diperpanjang');
@@ -343,7 +343,7 @@ class KaryawanKontrakService
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
 
-        $d = $this->bersihkanTeks($d, ['nomor_kontrak', 'keterangan']);
+        $d = $this->bersihkanTeks($d, [], ['nomor_kontrak', 'keterangan']);
 
         $efektif = $d['tgl_efektif'] ?? null;
         $this->pastikan($this->tanggalValid($efektif), 'Tanggal pengangkatan wajib diisi dan harus valid');
@@ -421,7 +421,7 @@ class KaryawanKontrakService
         $k = $this->ambilKontrakTerkunci($kdKontrak);
         $this->ambilKaryawanTerkunci($k->kd_karyawan);
 
-        $d = $this->bersihkanTeks($d, ['alasan_berakhir']);
+        $d = $this->bersihkanTeks($d, [], ['alasan_berakhir']);
 
         $this->pastikan($k->sebab_berakhir === null, 'Kontrak ini sudah diakhiri');
 
@@ -479,7 +479,7 @@ class KaryawanKontrakService
         $k = $this->ambilKontrakTerkunci($kdKontrak);
         $this->ambilKaryawanTerkunci($k->kd_karyawan);
 
-        $alasan = $this->bersihkanTeks(['alasan' => $alasan], ['alasan'])['alasan'];
+        $alasan = $this->bersihkanTeks(['alasan' => $alasan], [], ['alasan'])['alasan'];
         $this->pastikan($alasan !== null, 'Alasan pembatalan wajib diisi');
 
         $this->pastikan(
@@ -566,7 +566,6 @@ class KaryawanKontrakService
         ]);
     }
 
-    /** Riwayat kontrak, terbaru di atas. "Berjalan" hanya label tampilan yang dihitung dari tanggal. */
     public function riwayat(string $kdKaryawan): array
     {
         $hariIni = $this->hariIni();

@@ -60,10 +60,10 @@ class KaryawanRincianService
                 'bagian' => 'KELUARGA',
                 'riwayat' => 'UBAH_KELUARGA',
                 'nama' => 'Data keluarga',
-                'kolom' => ['kd_hubungan', 'nama', 'jenis_kelamin', 'tempat_lahir', 'tgl_lahir', 'pekerjaan', 'no_hp', 'tanggungan', 'kontak_darurat', 'kd_karyawan_terkait'],
-                'teks'  => ['nama', 'tempat_lahir', 'pekerjaan'],
+                'kolom' => ['kd_hubungan', 'nama', 'jenis_kelamin', 'tempat_lahir', 'tgl_lahir', 'kd_pekerjaan', 'no_hp', 'tanggungan', 'kontak_darurat', 'kd_karyawan_terkait'],
+                'teks'  => ['nama', 'tempat_lahir'],
                 'wajib' => ['kd_hubungan' => 'Hubungan keluarga', 'nama' => 'Nama'],
-                'maks'  => ['nama' => 150, 'tempat_lahir' => 100, 'pekerjaan' => 100],
+                'maks'  => ['nama' => 150, 'tempat_lahir' => 100],
             ],
             'rekening' => [
                 'model' => KaryawanRekening::class,
@@ -122,7 +122,7 @@ class KaryawanRincianService
     private function siapkan(string $bagian, array $cfg, string $kdKaryawan, array $d, ?array $lama): array
     {
         $d = array_map(fn($v) => is_string($v) && trim($v) === '' ? null : $v, $d);
-        $d = $this->bersihkanTeks($d, $cfg['teks']);
+        $d = $this->bersihkanTeks($d, [], $cfg['teks']);
         $g = $d + ($lama ?? []);
 
         foreach ($cfg['wajib'] as $kolom => $label) {
@@ -233,6 +233,13 @@ class KaryawanRincianService
             $this->pastikan(
                 $this->ada('master_hubungan_keluarga', ['kd_hubungan' => $d['kd_hubungan'], 'status' => 'AKTIF']),
                 'Hubungan keluarga tidak ditemukan atau tidak aktif',
+            );
+        }
+
+        if (!empty($d['kd_pekerjaan'])) {
+            $this->pastikan(
+                $this->ada('master_pekerjaan', ['kd_pekerjaan' => $d['kd_pekerjaan'], 'status' => 'AKTIF']),
+                'Pekerjaan tidak ditemukan atau tidak aktif',
             );
         }
 
@@ -500,7 +507,7 @@ class KaryawanRincianService
         $kd = $baris->kd_karyawan;
         $this->ambilKaryawanTerkunci($kd);
 
-        $alasan = $this->bersihkanTeks(['a' => $alasan], ['a'])['a'];
+        $alasan = $this->bersihkanTeks(['a' => $alasan], [], ['a'])['a'];
 
         if ($alasan !== null) {
             $this->pastikan(mb_strlen($alasan, 'UTF-8') <= 500, 'Alasan maksimal 500 karakter');
@@ -571,7 +578,7 @@ class KaryawanRincianService
         }
 
         $relasi = match ($bagian) {
-            'keluarga'   => ['hubungan:kd_hubungan,nama', 'karyawanTerkait:kd_karyawan,nama_lengkap'],
+            'keluarga'   => ['hubungan:kd_hubungan,nama', 'pekerjaan:kd_pekerjaan,nama', 'karyawanTerkait:kd_karyawan,nama_lengkap'],
             'rekening'   => ['bank:kd_bank,nama'],
             'pendidikan' => ['jenjang:kd_jenjang,nama'],
             default      => [],
@@ -597,6 +604,7 @@ class KaryawanRincianService
                     break;
                 case 'keluarga':
                     $a['hubungan_nama']          = $b->hubungan?->nama;
+                    $a['pekerjaan_nama']         = $b->pekerjaan?->nama;
                     $a['karyawan_terkait_nama']  = $b->karyawanTerkait?->nama_lengkap;
                     break;
                 case 'rekening':
@@ -629,11 +637,11 @@ class KaryawanRincianService
         ];
     }
 
-    /** Pilihan referensi untuk form data pribadi. */
     public function opsi(): array
     {
         return [
             'hubungan' => DB::table('master_hubungan_keluarga')->where('status', 'AKTIF')->orderBy('nama')->get(['kd_hubungan', 'kode', 'nama']),
+            'pekerjaan' => DB::table('master_pekerjaan')->where('status', 'AKTIF')->orderByRaw("CASE WHEN kode = 'LAINNYA' THEN 1 ELSE 0 END")->orderBy('nama')->get(['kd_pekerjaan', 'kode', 'nama']),
             'jenjang'  => DB::table('master_jenjang_pendidikan')->where('status', 'AKTIF')->orderBy('urutan')->get(['kd_jenjang', 'kode', 'nama']),
             'bank'     => DB::table('master_bank')->where('status', 'AKTIF')->orderBy('nama')->get(['kd_bank', 'kode', 'nama']),
         ];
@@ -644,7 +652,8 @@ class KaryawanRincianService
         $cfg = self::WILAYAH[$level];
         $q   = DB::table($cfg['table']);
 
-        if ($cfg['parent']) {
+        // Kabupaten/kota boleh diminta tanpa provinsi (dipakai untuk pilihan tempat lahir)
+        if ($cfg['parent'] && !($level === 'kota' && ($induk === null || $induk === ''))) {
             $q->where($cfg['parent'], $induk);
         }
 

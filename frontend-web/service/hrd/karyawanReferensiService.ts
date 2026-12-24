@@ -6,6 +6,7 @@ export type LevelWilayah = "provinsi" | "kota" | "kecamatan" | "desa";
 export type OpsiDataPribadi = {
   hubungan: { kd_hubungan: string; kode: string; nama: string }[];
   jenjang: { kd_jenjang: string; kode: string; nama: string }[];
+  pekerjaan: { kd_pekerjaan: string; kode: string; nama: string }[];
   bank: { kd_bank: string; kode: string; nama: string }[];
 };
 

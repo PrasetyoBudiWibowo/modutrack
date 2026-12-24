@@ -1,7 +1,9 @@
 import type { DraftData, Isian } from "@/service/hrd/karyawanDraftService";
 import { todayLocal } from "@/src/lib/format";
+import InputTanggal from "@/src/components/ui/common/InputTanggal";
 import DaftarBaris from "./DaftarBaris";
 import { Field, inputCls } from "./FieldDraft";
+import PilihSelect from "./PilihSelect";
 import { useOpsiDataPribadi } from "./useOpsiDataPribadi";
 
 type Props = {
@@ -10,6 +12,14 @@ type Props = {
 };
 
 const teks = (b: Isian, k: string) => (b[k] as string | null | undefined) ?? "";
+
+/** Hanya angka dan satu titik desimal; koma otomatis menjadi titik. */
+const nilaiAngka = (v: string) => {
+  const bersih = v.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+  const [depan, ...sisa] = bersih.split(".");
+
+  return sisa.length ? `${depan}.${sisa.join("")}` : depan;
+};
 
 function FormPendidikan({
   baris,
@@ -33,19 +43,14 @@ function FormPendidikan({
         wajib
         hint={galat ? "Daftar jenjang gagal dimuat. Muat ulang halaman." : undefined}
       >
-        <select
-          className={inputCls}
+        <PilihSelect
+          options={(opsi?.jenjang ?? []).map((j) => ({ value: j.kd_jenjang, label: j.nama }))}
           value={teks(baris, "kd_jenjang")}
+          loading={memuat}
           disabled={memuat}
-          onChange={(e) => ubah("kd_jenjang", e.target.value)}
-        >
-          <option value="">{memuat ? "Memuat..." : "Pilih jenjang"}</option>
-          {opsi?.jenjang.map((j) => (
-            <option key={j.kd_jenjang} value={j.kd_jenjang}>
-              {j.nama}
-            </option>
-          ))}
-        </select>
+          placeholder={memuat ? "Memuat..." : "Pilih jenjang"}
+          onChange={(v) => ubah("kd_jenjang", v)}
+        />
       </Field>
 
       <Field label="Nama institusi" wajib>
@@ -66,12 +71,13 @@ function FormPendidikan({
         />
       </Field>
 
-      <Field label="Nilai akhir" hint="Misalnya IPK 3.50 atau rata-rata 85.">
+      <Field label="Nilai akhir" hint="Angka saja, misalnya IPK 3.50 atau rata-rata 85.">
         <input
           className={inputCls}
+          inputMode="decimal"
           value={teks(baris, "nilai_akhir")}
-          maxLength={20}
-          onChange={(e) => ubah("nilai_akhir", e.target.value)}
+          maxLength={6}
+          onChange={(e) => ubah("nilai_akhir", nilaiAngka(e.target.value))}
         />
       </Field>
 
@@ -145,12 +151,11 @@ function FormPengalaman({
       </Field>
 
       <Field label="Tanggal mulai">
-        <input
-          type="date"
-          className={inputCls}
+        <InputTanggal
           max={hariIni}
+          bukaDi="2015-01-01"
           value={mulai}
-          onChange={(e) => ubah("tgl_mulai", e.target.value)}
+          onChange={(v) => ubah("tgl_mulai", v)}
         />
       </Field>
 
@@ -162,13 +167,12 @@ function FormPengalaman({
             : "Kosongkan bila masih bekerja di sana."
         }
       >
-        <input
-          type="date"
-          className={inputCls}
+        <InputTanggal
           min={mulai || undefined}
           max={hariIni}
+          bukaDi={mulai || "2020-01-01"}
           value={selesai}
-          onChange={(e) => ubah("tgl_selesai", e.target.value)}
+          onChange={(v) => ubah("tgl_selesai", v)}
         />
       </Field>
 

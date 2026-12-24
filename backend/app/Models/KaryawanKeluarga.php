@@ -20,7 +20,7 @@ class KaryawanKeluarga extends Model
         'jenis_kelamin',
         'tempat_lahir',
         'tgl_lahir',
-        'pekerjaan',
+        'kd_pekerjaan',
         'no_hp',
         'tanggungan',
         'kontak_darurat',
@@ -42,6 +42,11 @@ class KaryawanKeluarga extends Model
     public function hubungan()
     {
         return $this->belongsTo(MasterHubunganKeluarga::class, 'kd_hubungan', 'kd_hubungan');
+    }
+
+    public function pekerjaan()
+    {
+        return $this->belongsTo(MasterPekerjaan::class, 'kd_pekerjaan', 'kd_pekerjaan');
     }
 
     public function karyawanTerkait()

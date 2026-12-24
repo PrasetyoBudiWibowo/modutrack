@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
@@ -71,6 +71,26 @@ function Indikator({ status, jam }: { status: StatusSimpan; jam: string }) {
         </span>
       );
   }
+}
+
+function kapitalkanKetikan(e: FormEvent<HTMLElement>) {
+  const el = e.target;
+  const input = el instanceof HTMLInputElement;
+
+  if (!input && !(el instanceof HTMLTextAreaElement)) return;
+  if (input && el.type !== "text" && el.type !== "search") return;
+  if (el.dataset.tanpaKapital !== undefined) return;
+
+  const atas = el.value.toUpperCase();
+  if (atas === el.value) return;
+
+  const { selectionStart: awal, selectionEnd: akhir } = el;
+
+  // setter asli dipakai agar React tetap menganggap nilainya berubah dan memanggil onChange
+  const proto = input ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, atas);
+
+  if (awal !== null && akhir !== null) el.setSelectionRange(awal, akhir);
 }
 
 /** Papan wizard setelah draft berhasil dimuat. */
@@ -234,7 +254,10 @@ function Wizard({ draft }: { draft: DraftDetail }) {
         </nav>
 
         <div className="space-y-6">
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div
+            className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+            onInputCapture={kapitalkanKetikan}
+          >
             {aktif === 1 && <LangkahDataUmum data={s.data} ubahData={s.ubahData} />}
 
             {aktif === 2 && <LangkahProfilIdentitas data={s.data} ubahData={s.ubahData} />}

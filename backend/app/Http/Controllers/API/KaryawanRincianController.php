@@ -135,7 +135,7 @@ class KaryawanRincianController extends Controller
                 'jenis_kelamin'       => array_merge($n, ['in:L,P']),
                 'tempat_lahir'        => array_merge($n, ['string', 'max:100']),
                 'tgl_lahir'           => array_merge($n, ['date_format:Y-m-d']),
-                'pekerjaan'           => array_merge($n, ['string', 'max:100']),
+                'kd_pekerjaan'        => array_merge($n, ['string', 'max:50']),
                 'no_hp'               => array_merge($n, ['string', 'max:30']),
                 'tanggungan'          => array_merge($n, ['in:YA,TIDAK']),
                 'kontak_darurat'      => array_merge($n, ['in:YA,TIDAK']),
@@ -234,7 +234,7 @@ class KaryawanRincianController extends Controller
             'opsiWilayahKaryawan',
             [
                 'level' => ['required', 'in:provinsi,kota,kecamatan,desa'],
-                'induk' => ['required_unless:level,provinsi', 'nullable', 'string', 'max:50'],
+                'induk' => ['required_unless:level,provinsi,kota', 'nullable', 'string', 'max:50'],
             ],
             $this->pesan(),
             fn($v) => [

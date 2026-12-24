@@ -1,5 +1,6 @@
 import type { DraftData, Isian } from "@/service/hrd/karyawanDraftService";
 import { Field, inputCls } from "./FieldDraft";
+import InputTanggal from "@/src/components/ui/common/InputTanggal";
 
 type Props = {
   data: DraftData;
@@ -20,7 +21,7 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
         <h2 className="text-lg font-semibold text-gray-800">Data umum</h2>
         <p className="mt-1 text-sm text-gray-500">
           Hanya nomor induk dan nama lengkap yang wajib. Isian lain bisa dilengkapi sekarang atau
-          nanti.
+          nanti. Teks otomatis menjadi huruf besar, kecuali email dan gelar.
         </p>
       </div>
 
@@ -57,18 +58,19 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
           />
         </Field>
 
-        <Field label="Nomor HP" hint="Contoh: 081234567890 atau +6281234567890">
+        <Field label="Nomor HP" hint="Angka saja, contoh: 081234567890">
           <input
             className={inputCls}
-            inputMode="tel"
+            inputMode="numeric"
             value={nilai("no_hp")}
-            maxLength={30}
-            onChange={(e) => isi("no_hp", e.target.value)}
+            maxLength={15}
+            onChange={(e) => isi("no_hp", e.target.value.replace(/\D/g, "").slice(0, 15))}
           />
         </Field>
 
-        <Field label="Gelar depan">
+        <Field label="Gelar depan" hint="Ditulis apa adanya, mis. Ir. atau Dr.">
           <input
+            data-tanpa-kapital
             className={inputCls}
             value={nilai("gelar_depan")}
             maxLength={40}
@@ -76,8 +78,9 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
           />
         </Field>
 
-        <Field label="Gelar belakang">
+        <Field label="Gelar belakang" hint="Ditulis apa adanya, mis. S.Kom. atau M.M.">
           <input
+            data-tanpa-kapital
             className={inputCls}
             value={nilai("gelar_belakang")}
             maxLength={40}
@@ -89,11 +92,9 @@ export default function LangkahDataUmum({ data, ubahData }: Props) {
           label="Tanggal masuk pertama"
           hint="Boleh dikosongkan. Saat disimpan akan terisi otomatis dari tanggal bergabung (atau awal kontrak)."
         >
-          <input
-            type="date"
-            className={inputCls}
+          <InputTanggal
             value={nilai("tgl_masuk_pertama")}
-            onChange={(e) => isi("tgl_masuk_pertama", e.target.value)}
+            onChange={(v) => isi("tgl_masuk_pertama", v)}
           />
         </Field>
       </div>

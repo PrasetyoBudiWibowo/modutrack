@@ -1,6 +1,7 @@
 import type { DraftData, Isian } from "@/service/hrd/karyawanDraftService";
 import DaftarBaris from "./DaftarBaris";
 import { Field, inputCls } from "./FieldDraft";
+import PilihSelect from "./PilihSelect";
 import { useOpsiDataPribadi } from "./useOpsiDataPribadi";
 
 type Props = {
@@ -30,19 +31,14 @@ function FormRekening({
         wajib
         hint={galat ? "Daftar bank gagal dimuat. Muat ulang halaman." : undefined}
       >
-        <select
-          className={inputCls}
+        <PilihSelect
+          options={(opsi?.bank ?? []).map((b) => ({ value: b.kd_bank, label: b.nama }))}
           value={teks(baris, "kd_bank")}
+          loading={memuat}
           disabled={memuat}
-          onChange={(e) => ubah("kd_bank", e.target.value)}
-        >
-          <option value="">{memuat ? "Memuat..." : "Pilih bank"}</option>
-          {opsi?.bank.map((b) => (
-            <option key={b.kd_bank} value={b.kd_bank}>
-              {b.nama}
-            </option>
-          ))}
-        </select>
+          placeholder={memuat ? "Memuat..." : "Pilih bank"}
+          onChange={(v) => ubah("kd_bank", v)}
+        />
       </Field>
 
       <Field label="Nomor rekening" wajib hint="Angka saja, 5 sampai 30 digit.">

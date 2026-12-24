@@ -158,7 +158,7 @@ class KaryawanPenempatanService
 
     private function simpan(string $kdKaryawan, array $struktur, array $d, string $mulai, ?string $selesai, string $sifat, $actor, string $kodeRiwayat = 'PENEMPATAN_BARU', ?array $lama = null): string
     {
-        $d = $this->bersihkanTeks($d, ['nomor_sk', 'alasan']);
+        $d = $this->bersihkanTeks($d, [], ['nomor_sk', 'alasan']);
 
         $kd = $this->nextCode(KaryawanPenempatan::class, 'kd_penempatan', 'PNP');
 
@@ -351,7 +351,7 @@ class KaryawanPenempatanService
         $this->pastikan($p && $p->dibatalkan === 'TIDAK', 'Penempatan tidak ditemukan', 404);
         $this->ambilKaryawanTerkunci($p->kd_karyawan);
 
-        $alasan = $this->bersihkanTeks(['a' => $alasan], ['a'])['a'];
+        $alasan = $this->bersihkanTeks(['a' => $alasan], [], ['a'])['a'];
         $this->pastikan($alasan !== null, 'Alasan pembatalan wajib diisi');
 
         $dibuka = null;

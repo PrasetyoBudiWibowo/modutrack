@@ -1,6 +1,10 @@
 import type { DraftData, Isian } from "@/service/hrd/karyawanDraftService";
+import { todayLocal } from "@/src/lib/format";
+import InputTanggal from "@/src/components/ui/common/InputTanggal";
 import DaftarBaris from "./DaftarBaris";
 import { Field, inputCls } from "./FieldDraft";
+import PilihSelect from "./PilihSelect";
+import TempatLahirSelect from "./TempatLahirSelect";
 import { useOpsiDataPribadi } from "./useOpsiDataPribadi";
 
 type Props = {
@@ -29,19 +33,14 @@ function FormKeluarga({
         wajib
         hint={galat ? "Daftar hubungan gagal dimuat. Muat ulang halaman." : undefined}
       >
-        <select
-          className={inputCls}
+        <PilihSelect
+          options={(opsi?.hubungan ?? []).map((h) => ({ value: h.kd_hubungan, label: h.nama }))}
           value={teks(baris, "kd_hubungan")}
+          loading={memuat}
           disabled={memuat}
-          onChange={(e) => ubah("kd_hubungan", e.target.value)}
-        >
-          <option value="">{memuat ? "Memuat..." : "Pilih hubungan"}</option>
-          {opsi?.hubungan.map((h) => (
-            <option key={h.kd_hubungan} value={h.kd_hubungan}>
-              {h.nama}
-            </option>
-          ))}
-        </select>
+          placeholder={memuat ? "Memuat..." : "Pilih hubungan"}
+          onChange={(v) => ubah("kd_hubungan", v)}
+        />
       </Field>
 
       <Field label="Nama" wajib>
@@ -60,45 +59,45 @@ function FormKeluarga({
           onChange={(e) => ubah("jenis_kelamin", e.target.value)}
         >
           <option value="">Pilih jenis kelamin</option>
-          <option value="L">Laki-laki</option>
-          <option value="P">Perempuan</option>
+          <option value="L">LAKI-LAKI</option>
+          <option value="P">PEREMPUAN</option>
         </select>
       </Field>
 
-      <Field label="Pekerjaan">
-        <input
-          className={inputCls}
-          value={teks(baris, "pekerjaan")}
-          maxLength={100}
-          onChange={(e) => ubah("pekerjaan", e.target.value)}
+      <Field label="Pekerjaan" hint="Tidak ada yang cocok? Pilih LAINNYA.">
+        <PilihSelect
+          options={(opsi?.pekerjaan ?? []).map((k) => ({ value: k.kd_pekerjaan, label: k.nama }))}
+          value={teks(baris, "kd_pekerjaan")}
+          loading={memuat}
+          disabled={memuat}
+          placeholder={memuat ? "Memuat..." : "Pilih pekerjaan"}
+          onChange={(v) => ubah("kd_pekerjaan", v)}
         />
       </Field>
 
       <Field label="Tempat lahir">
-        <input
-          className={inputCls}
+        <TempatLahirSelect
           value={teks(baris, "tempat_lahir")}
-          maxLength={100}
-          onChange={(e) => ubah("tempat_lahir", e.target.value)}
+          onChange={(v) => ubah("tempat_lahir", v)}
         />
       </Field>
 
-      <Field label="Tanggal lahir">
-        <input
-          type="date"
-          className={inputCls}
+      <Field label="Tanggal lahir" hint="Ketik hh/bb/tttt atau pilih dari kalender.">
+        <InputTanggal
           value={teks(baris, "tgl_lahir")}
-          onChange={(e) => ubah("tgl_lahir", e.target.value)}
+          max={todayLocal()}
+          bukaDi="1990-01-01"
+          onChange={(v) => ubah("tgl_lahir", v)}
         />
       </Field>
 
-      <Field label="Nomor HP" hint="Contoh: 081234567890 atau +6281234567890">
+      <Field label="Nomor HP" hint="Angka saja, contoh: 081234567890">
         <input
           className={inputCls}
-          inputMode="tel"
+          inputMode="numeric"
           value={teks(baris, "no_hp")}
-          maxLength={20}
-          onChange={(e) => ubah("no_hp", e.target.value.replace(/[^0-9+\s-]/g, ""))}
+          maxLength={15}
+          onChange={(e) => ubah("no_hp", e.target.value.replace(/\D/g, "").slice(0, 15))}
         />
       </Field>
 
