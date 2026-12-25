@@ -19,6 +19,7 @@ export type KaryawanBaris = {
   atasan: string | null;
   jenis_kontrak: string | null;
   punya_akun: boolean;
+  foto_url: string | null;
 };
 
 export type KaryawanFilter = {
@@ -63,9 +64,7 @@ export type OpsiKaryawan = {
 
 const bersihkan = (f: KaryawanFilter) =>
   Object.fromEntries(
-    Object.entries(f).filter(
-      ([, v]) => v !== "" && v !== undefined && v !== null,
-    ),
+    Object.entries(f).filter(([, v]) => v !== "" && v !== undefined && v !== null),
   );
 
 export const getKaryawan = async (filter: KaryawanFilter) => {

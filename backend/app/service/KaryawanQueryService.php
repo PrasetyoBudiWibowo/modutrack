@@ -10,6 +10,8 @@ class KaryawanQueryService
 {
     use PeriodeKaryawan;
 
+    public function __construct(private BerkasKaryawanService $berkas) {}
+
     private function dasar()
     {
         return DB::table('master_karyawan as k')
@@ -79,8 +81,16 @@ class KaryawanQueryService
         $hal     = $q->orderBy('k.nama_lengkap')->orderBy('k.kd_karyawan')
             ->paginate($perPage, ['*'], 'page', max((int) ($f['page'] ?? 1), 1));
 
+        // foto kecil untuk avatar: satu query untuk seluruh halaman, bukan satu per baris
+        $items = $hal->items();
+        $foto  = $this->berkas->fotoKecilBanyak(array_map(fn($r) => $r->kd_karyawan, $items));
+
+        foreach ($items as $r) {
+            $r->foto_url = $foto[$r->kd_karyawan] ?? null;
+        }
+
         return [
-            'data'      => $hal->items(),
+            'data'      => $items,
             'total'     => $hal->total(),
             'page'      => $hal->currentPage(),
             'per_page'  => $hal->perPage(),
@@ -175,7 +185,6 @@ class KaryawanQueryService
                 ->orderBy('nama_divisi')->get(['kd_divisi', 'nama_divisi']),
             'departemen'  => DB::table('master_departemen')->where('kd_perusahaan', $kdPerusahaan)->where('status', 'AKTIF')
                 ->orderBy('nama_departemen')->get(['kd_departemen', 'kd_divisi', 'nama_departemen']),
-            // kd_departemen kosong = jabatan umum; kd_divisi diturunkan dari departemennya
             'jabatan'     => DB::table('master_jabatan as j')
                 ->leftJoin('master_departemen as d', 'd.kd_departemen', '=', 'j.kd_departemen')
                 ->where('j.kd_perusahaan', $kdPerusahaan)->where('j.status', 'AKTIF')

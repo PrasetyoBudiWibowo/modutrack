@@ -20,6 +20,7 @@ class KaryawanDokumen extends Model
         'nomor_dokumen',
         'nama_file_asli',
         'path_penyimpanan',
+        'path_thumbnail',
         'mime',
         'ukuran_byte',
         'checksum',
@@ -40,7 +41,7 @@ class KaryawanDokumen extends Model
         'device',
     ];
 
-    protected $hidden = ['path_penyimpanan'];
+    protected $hidden = ['path_penyimpanan', 'path_thumbnail'];
 
     public function karyawan()
     {

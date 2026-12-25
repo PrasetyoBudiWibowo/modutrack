@@ -34,10 +34,21 @@ use App\Http\Controllers\API\KaryawanRincianController;
 use App\Http\Controllers\API\DraftKaryawanController;
 use App\Http\Controllers\API\ImportKaryawanController;
 use App\Http\Controllers\API\DashboardHrdController;
+use App\Http\Controllers\API\BerkasKaryawanController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
 // });
+
+Route::get('/berkas/draft/{kdBerkas}/{ukuran}', [BerkasKaryawanController::class, 'tampilDraft'])
+    ->middleware(['signed', 'throttle:120,1'])
+    ->where('ukuran', 'asli|kecil')
+    ->name('berkas.draft');
+
+Route::get('/berkas/dokumen/{kdDokumen}/{ukuran}', [BerkasKaryawanController::class, 'tampilDokumen'])
+    ->middleware(['signed', 'throttle:120,1'])
+    ->where('ukuran', 'asli|kecil')
+    ->name('berkas.dokumen');
 
 Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
 
@@ -280,6 +291,8 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::get('/{kd}/identitas', [KaryawanRincianController::class, 'identitas'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
         Route::put('/{kd}/identitas', [KaryawanRincianController::class, 'ubahIdentitas'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
 
+        Route::get('/{kd}/foto', [BerkasKaryawanController::class, 'fotoKaryawan'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+
         foreach (['alamat', 'keluarga', 'rekening', 'pendidikan', 'pengalaman'] as $bagian) {
             Route::get("/{kd}/$bagian", [KaryawanRincianController::class, 'index'])->defaults('bagian', $bagian)->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
             Route::post("/{kd}/$bagian", [KaryawanRincianController::class, 'store'])->defaults('bagian', $bagian)->middleware('izin:karyawan,insert,hrd')->where('kd', $kd);
@@ -296,6 +309,9 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/{kd}/periksa', [DraftKaryawanController::class, 'periksa'])->middleware('izin:karyawan,insert,hrd');
         Route::post('/{kd}/simpan', [DraftKaryawanController::class, 'simpan'])->middleware('izin:karyawan,insert,hrd');
         Route::post('/{kd}/buang', [DraftKaryawanController::class, 'buang'])->middleware('izin:karyawan,insert,hrd');
+        Route::get('/{kd}/foto', [BerkasKaryawanController::class, 'fotoDraft'])->middleware('izin:karyawan,insert,hrd');
+        Route::post('/{kd}/foto', [BerkasKaryawanController::class, 'unggahFotoDraft'])->middleware('izin:karyawan,insert,hrd');
+        Route::delete('/{kd}/foto', [BerkasKaryawanController::class, 'hapusFotoDraft'])->middleware('izin:karyawan,insert,hrd');
     });
 
     Route::prefix('import/karyawan')->middleware('level:1')->group(function () {

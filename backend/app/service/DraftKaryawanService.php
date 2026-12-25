@@ -53,6 +53,7 @@ class DraftKaryawanService
         private KaryawanPenempatanService $penempatan,
         private KaryawanAtasanService $atasan,
         private PengaturanHrdService $pengaturan,
+        private BerkasKaryawanService $berkas,
     ) {}
 
     private function sekarang(): array
@@ -260,23 +261,34 @@ class DraftKaryawanService
 
     public function buang(string $kd, $actor): array
     {
-        return $this->transaksi('buangDraftKaryawan', function () use ($kd, $actor) {
+        $hasil = $this->transaksi('buangDraftKaryawan', function () use ($kd, $actor) {
             $draft = $this->draftAktif($kd, $actor);
 
             $draft->update(['status' => 'DIBUANG', 'data' => null, 'versi' => $draft->versi + 1] + $this->sekarang());
 
             return ['message' => 'Draft dibuang', 'data' => ['kd_draft' => $kd]];
         });
+
+        if ($hasil['status']) {
+            $this->berkas->bersihkanDraft($kd);   // foto yang sempat diunggah ikut dibuang
+        }
+
+        return $hasil;
     }
 
     public function bersihkanKedaluwarsa(): int
     {
         $batas = now('Asia/Jakarta')->subDays($this->pengaturan->draftKaryawanRetensiHari())->toDateString();
 
-        return DB::table('draft_karyawan')
+        $jumlah = DB::table('draft_karyawan')
             ->where('status', 'DRAFT')
             ->where('tgl_ubah', '<', $batas)
             ->update(['status' => 'KEDALUWARSA', 'data' => null]);
+
+        // foto draft yang kedaluwarsa (dan sisa draft yang sudah dibuang atau disimpan) ikut dibersihkan
+        $this->berkas->bersihkanBerkasDraftTidakAktif();
+
+        return $jumlah;
     }
 
     private function bagian(string $kunci, ?int $indeks, \Closure $aksi): mixed
@@ -412,11 +424,15 @@ class DraftKaryawanService
     public function simpanFinal(string $kd, int $versi, $actor): array
     {
         $this->galat = null;
+        $salinan     = [];
 
-        $hasil = $this->transaksi('simpanFinalDraftKaryawan', function () use ($kd, $versi, $actor) {
+        $hasil = $this->transaksi('simpanFinalDraftKaryawan', function () use ($kd, $versi, $actor, &$salinan) {
             $draft = $this->draftAktif($kd, $actor, $versi);
 
             $r = $this->prosesSimpan($draft, $actor);
+
+            // foto (bila ada) dipindah ke folder karyawan. Paling akhir, karena file tidak ikut dibatalkan oleh transaksi.
+            $salinan = $this->berkas->pindahkanFotoDraft($kd, $r['kd_karyawan'], $actor);
 
             // isi draft dikosongkan: datanya sekarang ada di tabel karyawan
             $draft->update([
@@ -431,6 +447,12 @@ class DraftKaryawanService
                 'data'    => ['kd_karyawan' => $r['kd_karyawan'], 'kd_draft' => $kd, 'peringatan' => $r['peringatan']],
             ];
         }, self::PESAN_UNIK);
+
+        if ($hasil['status']) {
+            $this->berkas->bersihkanDraft($kd);   // draft sudah jadi karyawan: foto sementara tidak diperlukan lagi
+        } else {
+            $this->berkas->buangSalinan($salinan);   // transaksi dibatalkan: salinan file tidak boleh tersisa
+        }
 
         return $this->denganLokasi($hasil);
     }

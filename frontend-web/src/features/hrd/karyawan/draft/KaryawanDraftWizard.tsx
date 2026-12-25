@@ -22,8 +22,10 @@ import {
 } from "@/service/hrd/karyawanDraftService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { LANGKAH, LANGKAH_TERAKHIR, langkahTerisi } from "./langkahDraft";
+import { useFotoDraft } from "./useFotoDraft";
 import { useSimpanOtomatis, type StatusSimpan } from "./useSimpanOtomatis";
 import LangkahDataUmum from "./LangkahDataUmum";
+import LangkahFoto from "./LangkahFoto";
 import LangkahProfilIdentitas from "./LangkahProfilIdentitas";
 import LangkahAlamat from "./LangkahAlamat";
 import LangkahKeluarga from "./LangkahKeluarga";
@@ -86,19 +88,18 @@ function kapitalkanKetikan(e: FormEvent<HTMLElement>) {
 
   const { selectionStart: awal, selectionEnd: akhir } = el;
 
-  // setter asli dipakai agar React tetap menganggap nilainya berubah dan memanggil onChange
   const proto = input ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, atas);
 
   if (awal !== null && akhir !== null) el.setSelectionRange(awal, akhir);
 }
 
-/** Papan wizard setelah draft berhasil dimuat. */
 function Wizard({ draft }: { draft: DraftDetail }) {
   const { module } = useParams<{ module: string }>();
   const router = useRouter();
 
   const s = useSimpanOtomatis(draft);
+  const fotoDraft = useFotoDraft(draft.kd_draft);
   const [memuatUlang, setMemuatUlang] = useState(false);
   const [membatalkan, setMembatalkan] = useState(false);
 
@@ -139,7 +140,6 @@ function Wizard({ draft }: { draft: DraftDetail }) {
 
     setMembatalkan(true);
 
-    // hentikan simpan otomatis, lalu tunggu penyimpanan yang sedang berjalan selesai agar tidak menimpa pembuangan
     s.akhiri();
 
     try {
@@ -152,10 +152,8 @@ function Wizard({ draft }: { draft: DraftDetail }) {
       toast.error(getErrorMessage(error, "Draft gagal dibuang"));
 
       try {
-        await s.muatUlang(); // aktifkan kembali simpan otomatis
-      } catch {
-        // abaikan: pengguna bisa memuat ulang halaman
-      }
+        await s.muatUlang();
+      } catch {}
 
       setMembatalkan(false);
     }
@@ -222,7 +220,10 @@ function Wizard({ draft }: { draft: DraftDetail }) {
         >
           {LANGKAH.map((l) => {
             const ini = l.no === aktif;
-            const isi = l.bagian.length > 0 && langkahTerisi(s.data, l.no);
+            const isi =
+              l.kunci === "foto"
+                ? fotoDraft.foto !== null
+                : l.bagian.length > 0 && langkahTerisi(s.data, l.no);
 
             return (
               <button
@@ -258,19 +259,21 @@ function Wizard({ draft }: { draft: DraftDetail }) {
             className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
             onInputCapture={kapitalkanKetikan}
           >
-            {aktif === 1 && <LangkahDataUmum data={s.data} ubahData={s.ubahData} />}
+            {aktif === 1 && <LangkahFoto kd={draft.kd_draft} fotoDraft={fotoDraft} />}
 
-            {aktif === 2 && <LangkahProfilIdentitas data={s.data} ubahData={s.ubahData} />}
+            {aktif === 2 && <LangkahDataUmum data={s.data} ubahData={s.ubahData} />}
 
-            {aktif === 3 && <LangkahAlamat data={s.data} ubahData={s.ubahData} />}
+            {aktif === 3 && <LangkahProfilIdentitas data={s.data} ubahData={s.ubahData} />}
 
-            {aktif === 4 && <LangkahKeluarga data={s.data} ubahData={s.ubahData} />}
+            {aktif === 4 && <LangkahAlamat data={s.data} ubahData={s.ubahData} />}
 
-            {aktif === 5 && <LangkahPendidikanPengalaman data={s.data} ubahData={s.ubahData} />}
+            {aktif === 5 && <LangkahKeluarga data={s.data} ubahData={s.ubahData} />}
 
-            {aktif === 6 && <LangkahRekening data={s.data} ubahData={s.ubahData} />}
+            {aktif === 6 && <LangkahPendidikanPengalaman data={s.data} ubahData={s.ubahData} />}
 
-            {aktif === 7 && <LangkahKontrakPenempatan data={s.data} ubahData={s.ubahData} />}
+            {aktif === 7 && <LangkahRekening data={s.data} ubahData={s.ubahData} />}
+
+            {aktif === 8 && <LangkahKontrakPenempatan data={s.data} ubahData={s.ubahData} />}
 
             {aktif === LANGKAH_TERAKHIR && (
               <LangkahTinjau

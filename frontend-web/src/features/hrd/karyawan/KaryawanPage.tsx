@@ -27,6 +27,7 @@ import {
 import { formatTanggal, todayLocal } from "@/src/lib/format";
 import { siapkanDraftBaru } from "@/service/hrd/karyawanDraftService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
+import AvatarKaryawan from "./AvatarKaryawan";
 
 const STATUS_KERJA: Record<StatusKerja, { label: string; cls: string }> = {
   AKTIF: { label: "Aktif", cls: "bg-green-100 text-green-700" },
@@ -39,6 +40,13 @@ const BATAS_PERINGATAN_HARI = 30;
 
 const inputCls =
   "rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100";
+
+/**
+ * Header tabel: menempel di atas saat isi tabel di-scroll.
+ * Garis bawah memakai shadow karena border sel sticky ikut hilang saat scroll.
+ */
+const thCls =
+  "sticky top-0 z-10 bg-gray-50 px-4 py-3 font-semibold shadow-[inset_0_-1px_0_#e5e7eb]";
 
 /** Selisih hari kalender: positif bila $akhir setelah hari ini. */
 const sisaHari = (akhir: string): number => {
@@ -338,19 +346,21 @@ export default function KaryawanPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-60" : ""}`}>
+          {/* Scroll vertikal ada di sini supaya header tabel bisa menempel di atas */}
+          <div
+            className={`max-h-[calc(100vh-20rem)] min-h-[240px] overflow-auto transition-opacity ${
+              loading ? "opacity-60" : ""
+            }`}
+          >
             <table className="w-full min-w-[900px] text-left text-sm">
-              <thead
-                className="border-b border-gray-200 bg-gray-50 text-xs tracking-wide text-gray-500
-                  uppercase"
-              >
+              <thead className="text-xs tracking-wide text-gray-500 uppercase">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Karyawan</th>
-                  <th className="px-4 py-3 font-semibold">Penempatan</th>
-                  <th className="px-4 py-3 font-semibold">Atasan</th>
-                  <th className="px-4 py-3 font-semibold">Kontrak</th>
-                  <th className="px-4 py-3 font-semibold">Status kerja</th>
-                  <th className="px-4 py-3 text-center font-semibold">Akun</th>
+                  <th className={thCls}>Karyawan</th>
+                  <th className={thCls}>Penempatan</th>
+                  <th className={thCls}>Atasan</th>
+                  <th className={thCls}>Kontrak</th>
+                  <th className={thCls}>Status kerja</th>
+                  <th className={`${thCls} text-center`}>Akun</th>
                 </tr>
               </thead>
 
@@ -361,20 +371,28 @@ export default function KaryawanPage() {
                   return (
                     <tr
                       key={k.kd_karyawan}
-                      className="border-b border-gray-100 transition last:border-0 hover:bg-gray-50"
+                      className="border-b border-gray-100 transition last:border-0
+                        hover:bg-yellow-300"
                     >
                       <td className="px-4 py-3">
-                        <div className="font-medium text-gray-800">{k.nama_lengkap}</div>
-                        <div
-                          className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs
-                            text-gray-500"
-                        >
-                          <span
-                            className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-gray-600"
-                          >
-                            {k.nomor_induk}
-                          </span>
-                          {k.no_hp && <span>{k.no_hp}</span>}
+                        <div className="flex flex-col items-start gap-2">
+                          <AvatarKaryawan url={k.foto_url} nama={k.nama_lengkap} />
+
+                          <div>
+                            <div className="font-medium text-gray-800">{k.nama_lengkap}</div>
+                            <div
+                              className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs
+                                text-gray-500"
+                            >
+                              <span
+                                className="rounded bg-gray-100 px-1.5 py-0.5 font-mono
+                                  text-gray-600"
+                              >
+                                {k.nomor_induk}
+                              </span>
+                              {k.no_hp && <span>{k.no_hp}</span>}
+                            </div>
+                          </div>
                         </div>
                       </td>
 

@@ -1,5 +1,7 @@
 import type { DraftData, Isian } from "@/service/hrd/karyawanDraftService";
+import InputTanggal from "@/src/components/ui/common/InputTanggal";
 import { Field, inputCls } from "./FieldDraft";
+import PilihSelect from "./PilihSelect";
 import { useOpsiKontrakPenempatan, useOpsiStruktur } from "./useOpsiKontrak";
 
 type Props = {
@@ -54,7 +56,26 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
   const tanpaTanggal = jenisKontrak?.wajib_tanggal === "TIDAK";
 
   const patchKontrak = (p: Isian) =>
-    ubahData((lama) => ({ ...lama, kontrak: { ...(lama.kontrak ?? {}), ...p } }));
+    ubahData((lama) => {
+      const lamaKontrak = lama.kontrak ?? {};
+      const baruKontrak = { ...lamaKontrak, ...p };
+      const pen = lama.penempatan ?? {};
+
+      // Tanggal selesai penempatan ikut berubah selama belum diubah sendiri (kosong atau masih sama dengan akhir kontrak lama)
+      const akhirLama = (lamaKontrak.tgl_selesai as string | null | undefined) ?? "";
+      const akhirBaru = (baruKontrak.tgl_selesai as string | null | undefined) ?? "";
+      const selesaiPen = (pen.tgl_selesai as string | null | undefined) ?? "";
+      const ikut =
+        "tgl_selesai" in p &&
+        akhirBaru !== akhirLama &&
+        (selesaiPen === "" || selesaiPen === akhirLama);
+
+      return {
+        ...lama,
+        kontrak: baruKontrak,
+        ...(ikut ? { penempatan: { ...pen, tgl_selesai: akhirBaru || null } } : {}),
+      };
+    });
 
   const jenisAwalAda = !!opsi?.jenis_penempatan.some(
     (j) => j.kd_jenis_penempatan === JENIS_PENEMPATAN_AWAL,
@@ -73,7 +94,17 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
           ? { kd_jenis_penempatan: JENIS_PENEMPATAN_AWAL }
           : {};
 
-      return { ...lama, penempatan: { ...cur, ...dasar, ...jenis, ...p } };
+      const gabung: Isian = { ...cur, ...dasar, ...jenis, ...p };
+
+      // Saat tanggal mulai penempatan diisi, tanggal selesai terisi dari akhir kontrak di perusahaan yang sama
+      const akhirKontrak = (lama.kontrak?.tgl_selesai as string | null | undefined) ?? "";
+      const sama = (gabung.kd_perusahaan ?? null) === (lama.kontrak?.kd_perusahaan ?? null);
+
+      if ("tgl_mulai" in p && p.tgl_mulai && !gabung.tgl_selesai && akhirKontrak && sama) {
+        gabung.tgl_selesai = akhirKontrak;
+      }
+
+      return { ...lama, penempatan: gabung };
     });
 
   const gantiJenisKontrak = (v: string) => {
@@ -138,6 +169,12 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
   const bergabung = teks(kontrak, "tgl_bergabung");
   const acuanPenempatan = bergabung || awalKontrak;
 
+  // Akhir kontrak dipakai sebagai acuan penempatan hanya bila perusahaannya sama
+  const akhirKontrakSama =
+    perluTanggal && kdPerusahaanPenempatan === teks(kontrak, "kd_perusahaan")
+      ? teks(kontrak, "tgl_selesai")
+      : "";
+
   return (
     <div className="space-y-8">
       {galat && (
@@ -157,55 +194,48 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
 
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Perusahaan" wajib>
-            <select
-              className={inputCls}
+            <PilihSelect
+              options={(opsi?.perusahaan ?? []).map((p) => ({
+                value: p.kd_perusahaan,
+                label: p.nama,
+              }))}
               value={teks(kontrak, "kd_perusahaan")}
+              loading={memuat}
               disabled={memuat}
-              onChange={(e) => patchKontrak({ kd_perusahaan: e.target.value || null })}
-            >
-              <option value="">{memuat ? "Memuat..." : "Pilih perusahaan"}</option>
-              {opsi?.perusahaan.map((p) => (
-                <option key={p.kd_perusahaan} value={p.kd_perusahaan}>
-                  {p.nama}
-                </option>
-              ))}
-            </select>
+              placeholder={memuat ? "Memuat..." : "Pilih perusahaan"}
+              onChange={(v) => patchKontrak({ kd_perusahaan: v || null })}
+            />
           </Field>
 
           <Field label="Jenis kontrak" wajib>
-            <select
-              className={inputCls}
+            <PilihSelect
+              options={(opsi?.jenis_kontrak ?? []).map((j) => ({
+                value: j.kd_jenis_kontrak,
+                label: j.nama,
+              }))}
               value={teks(kontrak, "kd_jenis_kontrak")}
+              loading={memuat}
               disabled={memuat}
-              onChange={(e) => gantiJenisKontrak(e.target.value)}
-            >
-              <option value="">{memuat ? "Memuat..." : "Pilih jenis kontrak"}</option>
-              {opsi?.jenis_kontrak.map((j) => (
-                <option key={j.kd_jenis_kontrak} value={j.kd_jenis_kontrak}>
-                  {j.nama}
-                </option>
-              ))}
-            </select>
+              placeholder={memuat ? "Memuat..." : "Pilih jenis kontrak"}
+              onChange={gantiJenisKontrak}
+            />
           </Field>
 
           {perluTanggal && (
             <>
               <Field label="Tanggal mulai" wajib>
-                <input
-                  type="date"
-                  className={inputCls}
+                <InputTanggal
                   value={teks(kontrak, "tgl_mulai")}
-                  onChange={(e) => patchKontrak({ tgl_mulai: e.target.value })}
+                  onChange={(v) => patchKontrak({ tgl_mulai: v })}
                 />
               </Field>
 
               <Field label="Tanggal selesai" wajib>
-                <input
-                  type="date"
-                  className={inputCls}
+                <InputTanggal
                   min={teks(kontrak, "tgl_mulai") || undefined}
+                  bukaDi={teks(kontrak, "tgl_mulai") || undefined}
                   value={teks(kontrak, "tgl_selesai")}
-                  onChange={(e) => patchKontrak({ tgl_selesai: e.target.value })}
+                  onChange={(v) => patchKontrak({ tgl_selesai: v })}
                 />
               </Field>
             </>
@@ -217,11 +247,9 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
               wajib
               hint="Jenis kontrak ini tidak punya tanggal selesai."
             >
-              <input
-                type="date"
-                className={inputCls}
+              <InputTanggal
                 value={teks(kontrak, "tgl_efektif")}
-                onChange={(e) => patchKontrak({ tgl_efektif: e.target.value })}
+                onChange={(v) => patchKontrak({ tgl_efektif: v })}
               />
             </Field>
           )}
@@ -230,13 +258,12 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
             label="Tanggal bergabung"
             hint="Hari pertama karyawan masuk kerja. Boleh berbeda dari awal kontrak; kosongkan bila sama. Juga dipakai sebagai tanggal masuk pertama bila itu dikosongkan."
           >
-            <input
-              type="date"
-              className={inputCls}
+            <InputTanggal
               min={awalKontrak || undefined}
               max={(perluTanggal && teks(kontrak, "tgl_selesai")) || undefined}
+              bukaDi={awalKontrak || undefined}
               value={bergabung}
-              onChange={(e) => patchKontrak({ tgl_bergabung: e.target.value })}
+              onChange={(v) => patchKontrak({ tgl_bergabung: v })}
             />
           </Field>
 
@@ -278,40 +305,34 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
         <div className="grid gap-4 md:grid-cols-2">
           <div className={memuat || jenisAwalAda ? "md:col-span-2" : undefined}>
             <Field label="Perusahaan">
-              <select
-                className={inputCls}
+              <PilihSelect
+                options={(opsi?.perusahaan ?? []).map((p) => ({
+                  value: p.kd_perusahaan,
+                  label: p.nama,
+                }))}
                 value={kdPerusahaanPenempatan}
+                loading={memuat}
                 disabled={memuat}
-                onChange={(e) =>
-                  patchPenempatan({ kd_perusahaan: e.target.value || null, ...STRUKTUR_KOSONG })
-                }
-              >
-                <option value="">{memuat ? "Memuat..." : "Pilih perusahaan"}</option>
-                {opsi?.perusahaan.map((p) => (
-                  <option key={p.kd_perusahaan} value={p.kd_perusahaan}>
-                    {p.nama}
-                  </option>
-                ))}
-              </select>
+                placeholder={memuat ? "Memuat..." : "Pilih perusahaan"}
+                onChange={(v) => patchPenempatan({ kd_perusahaan: v || null, ...STRUKTUR_KOSONG })}
+              />
             </Field>
           </div>
 
           {/* Jenis penempatan otomatis "Penempatan awal" dan tidak ditampilkan; select hanya muncul bila data referensinya tidak ada */}
           {!memuat && !jenisAwalAda && (
             <Field label="Jenis penempatan">
-              <select
-                className={inputCls}
+              <PilihSelect
+                options={(opsi?.jenis_penempatan ?? []).map((j) => ({
+                  value: j.kd_jenis_penempatan,
+                  label: j.nama,
+                }))}
                 value={teks(penempatan, "kd_jenis_penempatan")}
+                loading={memuat}
                 disabled={memuat}
-                onChange={(e) => patchPenempatan({ kd_jenis_penempatan: e.target.value || null })}
-              >
-                <option value="">{memuat ? "Memuat..." : "Pilih jenis penempatan"}</option>
-                {opsi?.jenis_penempatan.map((j) => (
-                  <option key={j.kd_jenis_penempatan} value={j.kd_jenis_penempatan}>
-                    {j.nama}
-                  </option>
-                ))}
-              </select>
+                placeholder={memuat ? "Memuat..." : "Pilih jenis penempatan"}
+                onChange={(v) => patchPenempatan({ kd_jenis_penempatan: v || null })}
+              />
             </Field>
           )}
 
@@ -321,43 +342,37 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
               galatStruktur ? "Struktur perusahaan gagal dimuat. Muat ulang halaman." : undefined
             }
           >
-            <select
-              className={inputCls}
+            <PilihSelect
+              options={(struktur?.divisi ?? []).map((d) => ({
+                value: d.kd_divisi,
+                label: d.nama_divisi,
+              }))}
               value={kdDivisi}
+              loading={memuatStruktur}
               disabled={!kdPerusahaanPenempatan || memuatStruktur}
-              onChange={(e) => gantiDivisi(e.target.value)}
-            >
-              <option value="">
-                {!kdPerusahaanPenempatan
+              placeholder={
+                !kdPerusahaanPenempatan
                   ? "Pilih perusahaan dulu"
                   : memuatStruktur
                     ? "Memuat..."
-                    : "Pilih divisi"}
-              </option>
-              {struktur?.divisi.map((d) => (
-                <option key={d.kd_divisi} value={d.kd_divisi}>
-                  {d.nama_divisi}
-                </option>
-              ))}
-            </select>
+                    : "Pilih divisi"
+              }
+              onChange={gantiDivisi}
+            />
           </Field>
 
           <Field label="Departemen">
-            <select
-              className={inputCls}
+            <PilihSelect
+              options={departemen.map((d) => ({
+                value: d.kd_departemen,
+                label: d.nama_departemen,
+              }))}
               value={teks(penempatan, "kd_departemen")}
+              loading={memuatStruktur}
               disabled={!kdPerusahaanPenempatan || memuatStruktur}
-              onChange={(e) => gantiDepartemen(e.target.value)}
-            >
-              <option value="">
-                {!kdPerusahaanPenempatan ? "Pilih perusahaan dulu" : "Pilih departemen"}
-              </option>
-              {departemen.map((d) => (
-                <option key={d.kd_departemen} value={d.kd_departemen}>
-                  {d.nama_departemen}
-                </option>
-              ))}
-            </select>
+              placeholder={!kdPerusahaanPenempatan ? "Pilih perusahaan dulu" : "Pilih departemen"}
+              onChange={gantiDepartemen}
+            />
           </Field>
 
           <div className="md:col-span-2">
@@ -370,30 +385,22 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
                   : "Jabatan milik sebuah departemen akan mengisi departemen dan divisinya otomatis."
               }
             >
-              <select
-                className={inputCls}
+              <PilihSelect
+                options={jabatan.map((j) => ({ value: j.kd_jabatan, label: j.nama_jabatan }))}
                 value={teks(penempatan, "kd_jabatan")}
+                loading={memuatStruktur}
                 disabled={!kdPerusahaanPenempatan || memuatStruktur}
-                onChange={(e) => gantiJabatan(e.target.value)}
-              >
-                <option value="">
-                  {!kdPerusahaanPenempatan ? "Pilih perusahaan dulu" : "Pilih jabatan"}
-                </option>
-                {jabatan.map((j) => (
-                  <option key={j.kd_jabatan} value={j.kd_jabatan}>
-                    {j.nama_jabatan}
-                  </option>
-                ))}
-              </select>
+                placeholder={!kdPerusahaanPenempatan ? "Pilih perusahaan dulu" : "Pilih jabatan"}
+                onChange={gantiJabatan}
+              />
             </Field>
           </div>
 
           <Field label="Tanggal mulai" wajib>
-            <input
-              type="date"
-              className={inputCls}
+            <InputTanggal
               value={teks(penempatan, "tgl_mulai")}
-              onChange={(e) => patchPenempatan({ tgl_mulai: e.target.value })}
+              bukaDi={acuanPenempatan || undefined}
+              onChange={(v) => patchPenempatan({ tgl_mulai: v })}
             />
             {acuanPenempatan && teks(penempatan, "tgl_mulai") !== acuanPenempatan && (
               <button
@@ -406,14 +413,29 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
             )}
           </Field>
 
-          <Field label="Tanggal selesai" hint="Kosongkan bila belum ditentukan.">
-            <input
-              type="date"
-              className={inputCls}
+          <Field
+            label="Tanggal selesai"
+            hint={
+              akhirKontrakSama
+                ? "Terisi otomatis dari akhir kontrak; boleh diubah atau dikosongkan."
+                : "Kosongkan bila belum ditentukan."
+            }
+          >
+            <InputTanggal
               min={teks(penempatan, "tgl_mulai") || undefined}
+              bukaDi={teks(penempatan, "tgl_mulai") || undefined}
               value={teks(penempatan, "tgl_selesai")}
-              onChange={(e) => patchPenempatan({ tgl_selesai: e.target.value })}
+              onChange={(v) => patchPenempatan({ tgl_selesai: v })}
             />
+            {akhirKontrakSama && teks(penempatan, "tgl_selesai") !== akhirKontrakSama && (
+              <button
+                type="button"
+                onClick={() => patchPenempatan({ tgl_selesai: akhirKontrakSama })}
+                className="mt-1 text-xs font-medium text-blue-600 transition hover:underline"
+              >
+                Samakan dengan akhir kontrak
+              </button>
+            )}
           </Field>
 
           <Field label="Nomor SK">
@@ -426,11 +448,9 @@ export default function LangkahKontrakPenempatan({ data, ubahData }: Props) {
           </Field>
 
           <Field label="Tanggal SK">
-            <input
-              type="date"
-              className={inputCls}
+            <InputTanggal
               value={teks(penempatan, "tgl_sk")}
-              onChange={(e) => patchPenempatan({ tgl_sk: e.target.value })}
+              onChange={(v) => patchPenempatan({ tgl_sk: v })}
             />
           </Field>
         </div>
