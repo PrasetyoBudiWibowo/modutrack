@@ -379,7 +379,13 @@ export default function KaryawanPage() {
                           <AvatarKaryawan url={k.foto_url} nama={k.nama_lengkap} />
 
                           <div>
-                            <div className="font-medium text-gray-800">{k.nama_lengkap}</div>
+                            <Link
+                              href={`/dashboard/${module}/karyawan/${k.kd_karyawan}`}
+                              className="font-medium text-gray-800 transition hover:text-blue-600
+                                hover:underline"
+                            >
+                              {k.nama_lengkap}
+                            </Link>
                             <div
                               className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs
                                 text-gray-500"

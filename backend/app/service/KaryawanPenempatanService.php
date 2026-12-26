@@ -425,7 +425,7 @@ class KaryawanPenempatanService
     {
         $hariIni = $this->hariIni();
 
-        return KaryawanPenempatan::with(['perusahaan:kd_perusahaan,nama', 'divisi:kd_divisi,nama_divisi', 'departemen:kd_departemen,nama_departemen', 'jenis:kd_jenis_penempatan,kode,nama'])
+        return KaryawanPenempatan::with(['perusahaan:kd_perusahaan,nama', 'divisi:kd_divisi,nama_divisi', 'departemen:kd_departemen,nama_departemen', 'jabatan:kd_jabatan,nama_jabatan', 'jenis:kd_jenis_penempatan,kode,nama'])
             ->where('kd_karyawan', $kdKaryawan)
             ->orderByDesc('tgl_mulai')
             ->get()
