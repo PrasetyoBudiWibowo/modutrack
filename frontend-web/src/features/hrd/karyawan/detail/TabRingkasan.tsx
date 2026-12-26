@@ -3,7 +3,7 @@
 import { getRiwayatAtasan, type DetailKaryawan } from "@/service/hrd/karyawanDetailService";
 import { formatTanggal, todayLocal } from "@/src/lib/format";
 import { useMuat } from "./useMuat";
-import { BadgeKecil, GridMedan, Kartu, Medan } from "./komponenDetail";
+import { BadgeKecil, BadgePeriode, GridMedan, Kartu, Medan } from "./komponenDetail";
 
 export default function TabRingkasan({ detail }: { detail: DetailKaryawan }) {
   const u = detail.umum;
@@ -20,6 +20,14 @@ export default function TabRingkasan({ detail }: { detail: DetailKaryawan }) {
       a.tgl_mulai <= hariIni &&
       (a.tgl_selesai === null || a.tgl_selesai >= hariIni),
   );
+
+  const statusKontrak = !u.tgl_mulai_kontrak
+    ? null
+    : u.tgl_mulai_kontrak > hariIni
+      ? "AKAN_DATANG"
+      : u.tgl_akhir_kontrak && u.tgl_akhir_kontrak < hariIni
+        ? "BERAKHIR"
+        : "BERJALAN";
 
   return (
     <div className="space-y-6">
@@ -39,7 +47,7 @@ export default function TabRingkasan({ detail }: { detail: DetailKaryawan }) {
         </GridMedan>
       </Kartu>
 
-      <Kartu judul="Kontrak saat ini">
+      <Kartu judul="Kontrak terbaru">
         <GridMedan>
           <Medan label="Jenis kontrak">{u.jenis_kontrak}</Medan>
           <Medan label="Mulai kontrak">
@@ -48,6 +56,7 @@ export default function TabRingkasan({ detail }: { detail: DetailKaryawan }) {
           <Medan label="Berakhir">
             {u.tgl_akhir_kontrak ? formatTanggal(u.tgl_akhir_kontrak) : "Tanpa batas akhir"}
           </Medan>
+          <Medan label="Status">{statusKontrak && <BadgePeriode status={statusKontrak} />}</Medan>
           <Medan label="Tanggal masuk pertama">
             {u.tgl_masuk_pertama ? formatTanggal(u.tgl_masuk_pertama) : null}
           </Medan>
