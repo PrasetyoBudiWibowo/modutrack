@@ -32,7 +32,6 @@ const BAGIAN: { nilai: BagianRiwayat | ""; label: string }[] = [
   { nilai: "AKUN", label: "Akun" },
 ];
 
-/** Nilai pada bagian ini tidak ditampilkan karena memuat data rahasia (nomor identitas, rekening). */
 const BAGIAN_RAHASIA: BagianRiwayat[] = ["IDENTITAS", "REKENING"];
 
 const teksNilai = (v: unknown): string => {
@@ -41,7 +40,62 @@ const teksNilai = (v: unknown): string => {
   return String(v);
 };
 
-function Perubahan({ r }: { r: RiwayatPerubahanBaris }) {
+type BarisRiwayat = RiwayatPerubahanBaris & { kode_jenis?: string; kd_rujukan?: string | null };
+
+const tgl = (v: unknown) => (typeof v === "string" && v ? formatTanggal(v) : "-");
+
+const periodeKontrak = (n: Record<string, unknown>) =>
+  `${tgl(n.tgl_mulai ?? n.tgl_efektif)} - ${n.tgl_selesai ? tgl(n.tgl_selesai) : "tanpa batas akhir"}`;
+
+function ringkasKontrak(r: BarisRiwayat): [string, string][] | null {
+  if (r.bagian !== "KONTRAK") return null;
+
+  const lama = r.nilai_lama ?? {};
+  const baru = r.nilai_baru ?? {};
+  const baris: [string, string][] = [];
+
+  if (r.kode_jenis === "DIBATALKAN") {
+    if (r.kd_rujukan) baris.push(["Kontrak yang dibatalkan", r.kd_rujukan]);
+    baris.push(["Periode", periodeKontrak(lama)]);
+    if (lama.nomor_kontrak) baris.push(["Nomor kontrak", String(lama.nomor_kontrak)]);
+    if (baru.kontrak_dibuka_kembali)
+      baris.push(["Kontrak sebelumnya dibuka kembali", String(baru.kontrak_dibuka_kembali)]);
+
+    return baris;
+  }
+
+  if (r.kode_jenis === "KONTRAK_DIPERPANJANG") {
+    baris.push([
+      "Menyambung kontrak",
+      String(lama.kd_kontrak ?? baru.kd_kontrak_sebelumnya ?? "-"),
+    ]);
+    if (r.kd_rujukan) baris.push(["Kontrak baru", r.kd_rujukan]);
+    baris.push(["Periode baru", periodeKontrak(baru)]);
+    if (baru.perpanjangan_ke !== undefined && baru.perpanjangan_ke !== null)
+      baris.push(["Perpanjangan ke", String(baru.perpanjangan_ke)]);
+    if (baru.nomor_kontrak) baris.push(["Nomor kontrak", String(baru.nomor_kontrak)]);
+
+    return baris;
+  }
+
+  return null;
+}
+
+function Perubahan({ r }: { r: BarisRiwayat }) {
+  const ringkas = ringkasKontrak(r);
+
+  if (ringkas) {
+    return (
+      <ul className="mt-1.5 space-y-0.5 text-xs text-gray-600">
+        {ringkas.map(([label, nilai]) => (
+          <li key={label}>
+            <span className="text-gray-400">{label}:</span> {nilai}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   if (BAGIAN_RAHASIA.includes(r.bagian)) {
     return (
       <p className="mt-1 text-xs text-gray-400">

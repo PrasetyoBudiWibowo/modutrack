@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Camera, LoaderCircle } from "lucide-react";
 import { getDetailKaryawan } from "@/service/hrd/karyawanDetailService";
@@ -33,7 +33,8 @@ type IdTab = (typeof TAB)[number]["id"];
 
 export default function KaryawanDetailPage() {
   const { module, kd } = useParams<{ module: string; kd: string }>();
-  const [tab, setTab] = useState<IdTab>("ringkasan");
+  const tabAwal = useSearchParams().get("tab");
+  const [tab, setTab] = useState<IdTab>(TAB.find((t) => t.id === tabAwal)?.id ?? "ringkasan");
   const inputFoto = useRef<HTMLInputElement>(null);
   const [mengunggahFoto, setMengunggahFoto] = useState(false);
 
@@ -170,7 +171,7 @@ export default function KaryawanDetailPage() {
 
       {tab === "ringkasan" && <TabRingkasan detail={d} />}
       {tab === "profil" && <TabProfil detail={d} />}
-      {tab === "kontrak" && <TabKontrak kd={kd} />}
+      {tab === "kontrak" && <TabKontrak kd={kd} onUbah={detail.muatUlang} />}
       {tab === "penempatan" && <TabPenempatan kd={kd} />}
       {tab === "berkas" && <TabBerkas kd={kd} />}
       {tab === "riwayat" && <TabRiwayat kd={kd} />}

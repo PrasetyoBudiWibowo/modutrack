@@ -55,24 +55,25 @@ const sisaHari = (akhir: string): number => {
   return Math.round((a - b) / 86_400_000);
 };
 
-function BadgeKontrak({ k }: { k: KaryawanBaris }) {
+function BadgeKontrak({ k, href }: { k: KaryawanBaris; href: string }) {
   if (!k.tgl_akhir_kontrak || k.status_kerja === "KELUAR") return null;
 
   const sisa = sisaHari(k.tgl_akhir_kontrak);
+  const kelas = "rounded-full px-2 py-0.5 text-xs font-medium transition hover:opacity-80";
 
   if (sisa < 0) {
     return (
-      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+      <Link href={href} title="Buka tab Kontrak" className={`${kelas} bg-red-100 text-red-700`}>
         Sudah berakhir
-      </span>
+      </Link>
     );
   }
 
   if (sisa <= BATAS_PERINGATAN_HARI) {
     return (
-      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+      <Link href={href} title="Buka tab Kontrak" className={`${kelas} bg-amber-100 text-amber-700`}>
         {sisa === 0 ? "Berakhir hari ini" : `Berakhir ${sisa} hari lagi`}
-      </span>
+      </Link>
     );
   }
 
@@ -424,7 +425,10 @@ export default function KaryawanPage() {
                           <>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-gray-800">{k.jenis_kontrak}</span>
-                              <BadgeKontrak k={k} />
+                              <BadgeKontrak
+                                k={k}
+                                href={`/dashboard/${module}/karyawan/${k.kd_karyawan}?tab=kontrak`}
+                              />
                             </div>
                             <div className="mt-0.5 text-xs text-gray-500">
                               {k.tgl_akhir_kontrak

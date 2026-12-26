@@ -27,9 +27,10 @@ class KaryawanKontrakService
     /** Sebab yang diisi HRD. DIPERPANJANG dan DIANGKAT_TETAP diisi otomatis oleh alurnya sendiri. */
     private const SEBAB_MANUAL = ['HABIS_MASA', 'DIPUTUS', 'MUTASI'];
 
-    public function __construct(private KaryawanSinkronService $sinkron) {}
-
-    // ---------------------------------------------------------------- pembantu
+    public function __construct(
+        private KaryawanSinkronService $sinkron,
+        private DokumenKaryawanService $dokumen,
+    ) {}
 
     private function ambilJenis(?string $kd): MasterJenisKontrak
     {
@@ -507,13 +508,15 @@ class KaryawanKontrakService
 
         $k->update(['dibatalkan' => 'YA', 'alasan_batal' => $alasan]);
 
+        $berkasDihapus = $this->dokumen->prosesHapusBerkasKontrak($k->kd_karyawan, $k->kd_kontrak, $alasan, $actor);
+
         $this->catatRiwayatKaryawan(
             $k->kd_karyawan,
             'DIBATALKAN',
             'KONTRAK',
             $k->kd_kontrak,
             $sebelum,
-            ['dibatalkan' => 'YA', 'kontrak_dibuka_kembali' => $dibukaKembali],
+            ['dibatalkan' => 'YA', 'kontrak_dibuka_kembali' => $dibukaKembali, 'berkas_dihapus' => $berkasDihapus],
             $this->hariIni(),
             $alasan,
             $actor,
@@ -521,10 +524,8 @@ class KaryawanKontrakService
 
         $this->sinkron->sinkron($k->kd_karyawan);
 
-        return ['kd_kontrak' => $k->kd_kontrak, 'dibuka_kembali' => $dibukaKembali];
+        return ['kd_kontrak' => $k->kd_kontrak, 'dibuka_kembali' => $dibukaKembali, 'berkas_dihapus' => $berkasDihapus];
     }
-
-    // ---------------------------------------------------------------- publik (membuka transaksi sendiri)
 
     public function buat(string $kdKaryawan, array $d, $actor): array
     {
@@ -570,7 +571,11 @@ class KaryawanKontrakService
     {
         $hariIni = $this->hariIni();
 
-        return KaryawanKontrak::with(['perusahaan:kd_perusahaan,nama', 'jenis:kd_jenis_kontrak,kode,nama'])
+        return KaryawanKontrak::with([
+            'perusahaan:kd_perusahaan,nama',
+            'jenis:kd_jenis_kontrak,kode,nama,wajib_tanggal,wajib_dokumen',
+        ])
+            ->withCount(['dokumen as jumlah_dokumen' => fn($q) => $q->where('status', 'AKTIF')])
             ->where('kd_karyawan', $kdKaryawan)
             ->orderByDesc('tgl_efektif')
             ->get()

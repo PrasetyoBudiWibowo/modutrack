@@ -462,6 +462,36 @@ class DokumenKaryawanService
         ];
     }
 
+    public function prosesHapusBerkasKontrak(string $kdKaryawan, string $kdKontrak, string $alasan, $actor): int
+    {
+        $daftar = KaryawanDokumen::with('kategori:kd_kategori_berkas,nama')
+            ->lockForUpdate()
+            ->where('kd_karyawan', $kdKaryawan)
+            ->where('kd_kontrak', $kdKontrak)
+            ->where('status', 'AKTIF')
+            ->get();
+
+        $alasan = mb_strtoupper(mb_substr('KONTRAK DIBATALKAN: ' . $alasan, 0, 500, 'UTF-8'), 'UTF-8');
+
+        foreach ($daftar as $d) {
+            $d->update(['status' => 'DIHAPUS']);
+
+            $this->catatRiwayatKaryawan(
+                $kdKaryawan,
+                'DIBATALKAN',
+                'DOKUMEN',
+                $d->kd_dokumen,
+                $this->snapshot($d, (string) $d->kategori?->nama) + ['status' => 'AKTIF'],
+                ['status' => 'DIHAPUS'],
+                $this->hariIni(),
+                $alasan,
+                $actor,
+            );
+        }
+
+        return $daftar->count();
+    }
+
     public function hapus(string $kd, string $kdDokumen, string $alasan, $actor): array
     {
         return $this->transaksi('hapusBerkasKaryawan', function () use ($kd, $kdDokumen, $alasan, $actor) {

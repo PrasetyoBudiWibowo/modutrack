@@ -111,6 +111,9 @@ export type PengalamanBaris = {
 
 export type KontrakBaris = {
   kd_kontrak: string;
+  kd_perusahaan: string;
+  kd_jenis_kontrak: string;
+  kd_kontrak_sebelumnya: string | null;
   nomor_kontrak: string | null;
   perpanjangan_ke: number | null;
   tgl_mulai: string | null;
@@ -123,7 +126,8 @@ export type KontrakBaris = {
   dibatalkan: YaTidak;
   alasan_batal: string | null;
   perusahaan: { nama: string } | null;
-  jenis: { kode: string; nama: string } | null;
+  jenis: { kode: string; nama: string; wajib_tanggal?: YaTidak; wajib_dokumen?: YaTidak } | null;
+  jumlah_dokumen?: number;
   status_tampil: StatusTampil;
 };
 
