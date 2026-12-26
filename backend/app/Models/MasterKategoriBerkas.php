@@ -19,6 +19,7 @@ class MasterKategoriBerkas extends Model
         'keterangan',
         'sensitivitas',
         'punya_kedaluwarsa',
+        'boleh_banyak',
         'lama_simpan_bulan',
         'bawaan_sistem',
         'status',

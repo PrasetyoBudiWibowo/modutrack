@@ -292,6 +292,17 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::put('/{kd}/identitas', [KaryawanRincianController::class, 'ubahIdentitas'])->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
 
         Route::get('/{kd}/foto', [BerkasKaryawanController::class, 'fotoKaryawan'])->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+        Route::post('/{kd}/foto', [BerkasKaryawanController::class, 'unggahFoto'])
+            ->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+
+        Route::get('/{kd}/berkas', [BerkasKaryawanController::class, 'daftarBerkas'])
+            ->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);
+
+        Route::post('/{kd}/berkas', [BerkasKaryawanController::class, 'unggahBerkas'])
+            ->middleware('izin:karyawan,edit,hrd')->where('kd', $kd);
+
+        Route::delete('/{kd}/berkas/{kdDokumen}', [BerkasKaryawanController::class, 'hapusBerkas'])
+            ->middleware('izin:karyawan,hapus,hrd')->where('kd', $kd);
 
         foreach (['alamat', 'keluarga', 'rekening', 'pendidikan', 'pengalaman'] as $bagian) {
             Route::get("/{kd}/$bagian", [KaryawanRincianController::class, 'index'])->defaults('bagian', $bagian)->middleware('izin:karyawan,lihat,hrd')->where('kd', $kd);

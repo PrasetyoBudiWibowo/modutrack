@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowLeft, Camera, LoaderCircle } from "lucide-react";
 import { getDetailKaryawan } from "@/service/hrd/karyawanDetailService";
-import { getFotoKaryawan } from "@/service/hrd/karyawanBerkasService";
+import { getFotoKaryawan, periksaFileFoto } from "@/service/hrd/karyawanBerkasService";
+import { unggahFotoKaryawan } from "@/service/hrd/karyawanDokumenService";
+import { getErrorMessage } from "@/src/lib/errorMessage";
 import { formatTanggal } from "@/src/lib/format";
 import AvatarKaryawan from "../AvatarKaryawan";
 import { useMuat } from "./useMuat";
@@ -14,6 +17,7 @@ import TabRingkasan from "./TabRingkasan";
 import TabProfil from "./TabProfil";
 import TabKontrak from "./TabKontrak";
 import TabPenempatan from "./TabPenempatan";
+import TabBerkas from "./TabBerkas";
 import TabRiwayat from "./TabRiwayat";
 
 const TAB = [
@@ -21,6 +25,7 @@ const TAB = [
   { id: "profil", label: "Profil" },
   { id: "kontrak", label: "Kontrak" },
   { id: "penempatan", label: "Penempatan" },
+  { id: "berkas", label: "Berkas" },
   { id: "riwayat", label: "Riwayat perubahan" },
 ] as const;
 
@@ -29,17 +34,44 @@ type IdTab = (typeof TAB)[number]["id"];
 export default function KaryawanDetailPage() {
   const { module, kd } = useParams<{ module: string; kd: string }>();
   const [tab, setTab] = useState<IdTab>("ringkasan");
+  const inputFoto = useRef<HTMLInputElement>(null);
+  const [mengunggahFoto, setMengunggahFoto] = useState(false);
 
   const detail = useMuat(() => getDetailKaryawan(kd), kd, "Data karyawan gagal dimuat");
   const foto = useMuat(() => getFotoKaryawan(kd), kd, "Foto gagal dimuat");
 
+  const gantiFoto = async (file: File | undefined) => {
+    if (!file || mengunggahFoto) return;
+
+    const salah = periksaFileFoto(file);
+
+    if (salah) {
+      toast.error(salah);
+      return;
+    }
+
+    setMengunggahFoto(true);
+
+    try {
+      await unggahFotoKaryawan(kd, file);
+      toast.success("Foto diperbarui");
+      foto.muatUlang();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Foto gagal diunggah"));
+    } finally {
+      setMengunggahFoto(false);
+
+      if (inputFoto.current) inputFoto.current.value = "";
+    }
+  };
+
   const kembali = (
     <Link
       href={`/dashboard/${module}/karyawan`}
-      className="inline-flex items-center gap-1.5 text-sm text-gray-500 transition
-        hover:text-gray-800"
+      className="inline-flex w-fit items-center gap-2 rounded-xl border border-blue-500 bg-blue-500
+        px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
     >
-      <ArrowLeft size={16} /> Kembali ke daftar karyawan
+      <ArrowLeft size={16} /> Kembali ke Master Karyawan
     </Link>
   );
 
@@ -74,7 +106,34 @@ export default function KaryawanDetailPage() {
         className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm
           sm:flex-row sm:items-center"
       >
-        <AvatarKaryawan url={foto.data?.data?.url_kecil} nama={u.nama_lengkap} ukuran={96} />
+        <div className="relative shrink-0 self-start sm:self-auto">
+          <AvatarKaryawan url={foto.data?.data?.url_kecil} nama={u.nama_lengkap} ukuran={96} />
+
+          <button
+            type="button"
+            title="Ganti foto"
+            aria-label="Ganti foto"
+            disabled={mengunggahFoto}
+            onClick={() => inputFoto.current?.click()}
+            className="absolute right-0 bottom-0 inline-flex h-8 w-8 items-center justify-center
+              rounded-full border border-gray-200 bg-white text-gray-600 shadow transition
+              hover:bg-gray-50 disabled:opacity-60"
+          >
+            {mengunggahFoto ? (
+              <LoaderCircle size={15} className="animate-spin" />
+            ) : (
+              <Camera size={15} />
+            )}
+          </button>
+
+          <input
+            ref={inputFoto}
+            type="file"
+            accept="image/jpeg,image/png"
+            className="hidden"
+            onChange={(e) => void gantiFoto(e.target.files?.[0])}
+          />
+        </div>
 
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold break-words text-gray-800">{nama}</h1>
@@ -90,7 +149,7 @@ export default function KaryawanDetailPage() {
         </div>
       </div>
 
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-gray-200">
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-gray-200 pb-px">
         {TAB.map((t) => (
           <button
             key={t.id}
@@ -113,6 +172,7 @@ export default function KaryawanDetailPage() {
       {tab === "profil" && <TabProfil detail={d} />}
       {tab === "kontrak" && <TabKontrak kd={kd} />}
       {tab === "penempatan" && <TabPenempatan kd={kd} />}
+      {tab === "berkas" && <TabBerkas kd={kd} />}
       {tab === "riwayat" && <TabRiwayat kd={kd} />}
     </div>
   );
