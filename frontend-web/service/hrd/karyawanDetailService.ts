@@ -59,6 +59,12 @@ export type AlamatBaris = {
   rt: string | null;
   rw: string | null;
   kode_pos: string | null;
+  kd_provinsi: string | null;
+  kd_kabupaten_kota: string | null;
+  kd_kecamatan: string | null;
+  mode_desa: "PILIH" | "MANUAL" | null;
+  kd_village: string | null;
+  nama_desa_manual: string | null;
   provinsi_nama: string | null;
   kabupaten_kota_nama: string | null;
   kecamatan_nama: string | null;
@@ -67,6 +73,9 @@ export type AlamatBaris = {
 
 export type KeluargaBaris = {
   kd_keluarga: string;
+  kd_hubungan: string;
+  kd_pekerjaan: string | null;
+  kd_karyawan_terkait: string | null;
   nama: string;
   jenis_kelamin: "L" | "P" | null;
   tempat_lahir: string | null;
@@ -81,6 +90,7 @@ export type KeluargaBaris = {
 
 export type RekeningBaris = {
   kd_rekening: string;
+  kd_bank: string;
   bank_nama: string | null;
   no_rekening_samar: string;
   atas_nama: string;
@@ -90,6 +100,7 @@ export type RekeningBaris = {
 
 export type PendidikanBaris = {
   kd_pendidikan: string;
+  kd_jenjang: string;
   jenjang_nama: string | null;
   nama_institusi: string;
   jurusan: string | null;

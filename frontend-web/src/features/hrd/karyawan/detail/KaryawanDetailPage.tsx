@@ -202,7 +202,7 @@ export default function KaryawanDetailPage() {
       </div>
 
       {tab === "ringkasan" && <TabRingkasan detail={d} />}
-      {tab === "profil" && <TabProfil detail={d} />}
+      {tab === "profil" && <TabProfil detail={d} onUbah={detail.muatUlang} />}
       {tab === "kontrak" && <TabKontrak kd={kd} onUbah={detail.muatUlang} />}
       {tab === "penempatan" && <TabPenempatan kd={kd} onUbah={detail.muatUlang} />}
       {tab === "berkas" && <TabBerkas kd={kd} />}
