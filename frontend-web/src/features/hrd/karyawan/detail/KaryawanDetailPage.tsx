@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Camera, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Camera, LoaderCircle, LogOut, UserCog } from "lucide-react";
 import { getDetailKaryawan } from "@/service/hrd/karyawanDetailService";
 import { getFotoKaryawan, periksaFileFoto } from "@/service/hrd/karyawanBerkasService";
 import { unggahFotoKaryawan } from "@/service/hrd/karyawanDokumenService";
@@ -19,6 +19,8 @@ import TabKontrak from "./TabKontrak";
 import TabPenempatan from "./TabPenempatan";
 import TabBerkas from "./TabBerkas";
 import TabRiwayat from "./TabRiwayat";
+import DialogKaryawanKeluar from "./DialogKaryawanKeluar";
+import DialogUbahStatusKerja from "./DialogUbahStatusKerja";
 
 const TAB = [
   { id: "ringkasan", label: "Ringkasan" },
@@ -37,6 +39,7 @@ export default function KaryawanDetailPage() {
   const [tab, setTab] = useState<IdTab>(TAB.find((t) => t.id === tabAwal)?.id ?? "ringkasan");
   const inputFoto = useRef<HTMLInputElement>(null);
   const [mengunggahFoto, setMengunggahFoto] = useState(false);
+  const [dialog, setDialog] = useState<"keluar" | "status" | null>(null);
 
   const detail = useMuat(() => getDetailKaryawan(kd), kd, "Data karyawan gagal dimuat");
   const foto = useMuat(() => getFotoKaryawan(kd), kd, "Foto gagal dimuat");
@@ -98,6 +101,13 @@ export default function KaryawanDetailPage() {
   const u = d.umum;
   const status = u.status_kerja ? STATUS_KERJA[u.status_kerja] : null;
   const nama = [u.gelar_depan, u.nama_lengkap, u.gelar_belakang].filter(Boolean).join(" ");
+  const sudahKeluar = u.status_kerja === "KELUAR";
+
+  // Seluruh halaman dimuat ulang: tab, ringkasan, dan lencana status ikut diperbarui
+  const selesaiDialog = () => {
+    setDialog(null);
+    detail.muatUlang();
+  };
 
   return (
     <div className="space-y-6">
@@ -148,6 +158,28 @@ export default function KaryawanDetailPage() {
             {u.tgl_masuk_pertama && <span>· Masuk {formatTanggal(u.tgl_masuk_pertama)}</span>}
           </div>
         </div>
+
+        <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
+          <button
+            type="button"
+            onClick={() => setDialog("status")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 px-3 py-2
+              text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+          >
+            <UserCog size={15} /> {sudahKeluar ? "Aktifkan kembali" : "Ubah status kerja"}
+          </button>
+
+          {!sudahKeluar && (
+            <button
+              type="button"
+              onClick={() => setDialog("keluar")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 px-3 py-2
+                text-sm font-medium text-red-600 transition hover:bg-red-50"
+            >
+              <LogOut size={15} /> Karyawan keluar
+            </button>
+          )}
+        </div>
       </div>
 
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-gray-200 pb-px">
@@ -172,9 +204,28 @@ export default function KaryawanDetailPage() {
       {tab === "ringkasan" && <TabRingkasan detail={d} />}
       {tab === "profil" && <TabProfil detail={d} />}
       {tab === "kontrak" && <TabKontrak kd={kd} onUbah={detail.muatUlang} />}
-      {tab === "penempatan" && <TabPenempatan kd={kd} />}
+      {tab === "penempatan" && <TabPenempatan kd={kd} onUbah={detail.muatUlang} />}
       {tab === "berkas" && <TabBerkas kd={kd} />}
       {tab === "riwayat" && <TabRiwayat kd={kd} />}
+
+      {dialog === "keluar" && (
+        <DialogKaryawanKeluar
+          kd={kd}
+          nama={nama}
+          onTutup={() => setDialog(null)}
+          onSelesai={selesaiDialog}
+        />
+      )}
+
+      {dialog === "status" && (
+        <DialogUbahStatusKerja
+          kd={kd}
+          nama={nama}
+          statusSekarang={u.status_kerja}
+          onTutup={() => setDialog(null)}
+          onSelesai={selesaiDialog}
+        />
+      )}
     </div>
   );
 }

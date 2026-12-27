@@ -20,6 +20,7 @@ class KaryawanStatusKerjaController extends Controller
             'status_kerja.required'      => 'Status kerja harus dipilih',
             'status_kerja.in'            => 'Status kerja tidak valid',
             'tgl_mulai.required'         => 'Tanggal mulai wajib diisi',
+            'tgl_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai',
             'tgl_hari_terakhir.required' => 'Hari terakhir bekerja wajib diisi',
             'kd_alasan_keluar.required'  => 'Alasan keluar harus dipilih',
             'kd_alasan_keluar.exists'    => 'Alasan keluar tidak ditemukan',
@@ -45,6 +46,7 @@ class KaryawanStatusKerjaController extends Controller
             [
                 'status_kerja' => ['required', 'in:AKTIF,CUTI_PANJANG,SKORSING'],
                 'tgl_mulai'    => ['required', 'date_format:Y-m-d'],
+                'tgl_selesai'  => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tgl_mulai'],
                 'nomor_surat'  => ['nullable', 'string', 'max:100'],
                 'catatan'      => ['nullable', 'string', 'max:500'],
             ],

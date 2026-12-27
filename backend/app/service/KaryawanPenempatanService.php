@@ -8,6 +8,8 @@ use App\Models\MasterDepartemen;
 use App\Models\MasterDivisi;
 use App\Models\MasterJenisPenempatan;
 use App\Models\MasterPerusahaan;
+use App\Models\MasterJenisRiwayatKaryawan;
+use App\Models\RiwayatKaryawan;
 use App\Service\Concerns\BantuanKaryawan;
 use App\Service\Concerns\GeneratesAuditData;
 use App\Service\Concerns\NormalizesText;
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\DB;
 class KaryawanPenempatanService
 {
     use GeneratesAuditData, RunsInTransaction, NormalizesText, BantuanKaryawan, PeriodeKaryawan;
+
+    /** Penanda (di kolom alasan) penempatan yang dibuat otomatis setelah mutasi sementara berakhir. */
+    public const PENANDA_KEMBALI = 'KEMBALI OTOMATIS SETELAH MUTASI SEMENTARA';
 
     public function __construct(
         private KaryawanKontrakService $kontrak,
@@ -239,16 +244,41 @@ class KaryawanPenempatanService
 
         $this->pastikanAdaKontrak($kdKaryawan, $struktur['kd_perusahaan'], $mulai);
 
-        $sebelum = $this->snapshot($lama);
+        $akhirSemula = $lama->tgl_selesai;
+        $sebelum     = $this->snapshot($lama);
         $lama->update(['tgl_selesai' => $this->geser($mulai, -1)]);
 
         $this->pastikan(!$this->utamaBentrok($kdKaryawan, $mulai, $selesai, $lama->kd_penempatan), 'Sudah ada penempatan utama lain pada periode ini');
 
         $kd = $this->simpan($kdKaryawan, $struktur, $d, $mulai, $selesai, 'UTAMA', $actor, 'PENEMPATAN_BARU', $sebelum);
 
+        $peringatan = $this->peringatanAtasan($kdKaryawan);
+        $kdKembali  = null;
+
+        // Mutasi sementara: kembali otomatis ke penempatan semula (kecuali penempatan semula sudah berakhir lebih dulu)
+        if ($selesai !== null && ($akhirSemula === null || $akhirSemula > $selesai)) {
+            $mulaiKembali = $this->geser($selesai, 1);
+
+            $this->pastikan(
+                !$this->utamaBentrok($kdKaryawan, $mulaiKembali, $akhirSemula),
+                'Sudah ada penempatan utama sesudah masa mutasi sementara. Kosongkan tanggal selesai atau pilih tanggal yang lebih awal',
+            );
+
+            $semula = array_intersect_key($sebelum, array_flip(['kd_perusahaan', 'kd_divisi', 'kd_departemen', 'kd_jabatan', 'kd_jenis_penempatan']));
+
+            $kdKembali = $this->simpan($kdKaryawan, $semula, ['alasan' => self::PENANDA_KEMBALI], $mulaiKembali, $akhirSemula, 'UTAMA', $actor);
+
+            array_unshift($peringatan, "Setelah mutasi sementara berakhir, karyawan kembali otomatis ke penempatan semula mulai $mulaiKembali");
+        }
+
         $this->sinkron->sinkron($kdKaryawan);
 
-        return ['kd_penempatan' => $kd, 'kd_penempatan_lama' => $lama->kd_penempatan, 'peringatan' => $this->peringatanAtasan($kdKaryawan)];
+        return [
+            'kd_penempatan'         => $kd,
+            'kd_penempatan_lama'    => $lama->kd_penempatan,
+            'kd_penempatan_kembali' => $kdKembali,
+            'peringatan'            => $peringatan,
+        ];
     }
 
     public function prosesPindahPerusahaan(string $kdKaryawan, array $d, $actor): array
@@ -334,6 +364,13 @@ class KaryawanPenempatanService
         $this->pastikan($tglSelesai >= $p->tgl_mulai, 'Tanggal selesai tidak boleh sebelum tanggal mulai');
         $this->pastikan($p->tgl_selesai === null || $tglSelesai <= $p->tgl_selesai, 'Tanggal selesai tidak boleh melewati tanggal selesai semula');
 
+        if ($p->sifat === 'UTAMA' && $p->tgl_selesai !== null) {
+            $this->pastikan(
+                !$this->cariKembali($p),
+                'Penempatan ini berakhir lalu kembali otomatis ke penempatan semula. Untuk mengubahnya, batalkan mutasinya lalu buat ulang',
+            );
+        }
+
         $sebelum = $this->snapshot($p);
         $p->update(['tgl_selesai' => $tglSelesai]);
 
@@ -344,7 +381,55 @@ class KaryawanPenempatanService
         return ['kd_penempatan' => $p->kd_penempatan];
     }
 
-    /** Membatalkan penempatan yang salah input; penempatan sebelumnya yang ditutup olehnya dibuka kembali. */
+    /** Penempatan "kembali otomatis" yang dibuat bersama mutasi sementara $p (bila ada dan belum dibatalkan). */
+    private function cariKembali(KaryawanPenempatan $p)
+    {
+        if ($p->sifat !== 'UTAMA' || $p->tgl_selesai === null) {
+            return null;
+        }
+
+        return KaryawanPenempatan::where('kd_karyawan', $p->kd_karyawan)
+            ->where('sifat', 'UTAMA')
+            ->where('dibatalkan', 'TIDAK')
+            ->where('tgl_mulai', $this->geser($p->tgl_selesai, 1))
+            ->where('alasan', self::PENANDA_KEMBALI)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    private function akhirSebelumMutasi(KaryawanPenempatan $p, KaryawanPenempatan $lama): ?array
+    {
+        $jenis = MasterJenisRiwayatKaryawan::whereRaw('LOWER(kode) = ?', ['penempatan_baru'])->first();
+
+        if (!$jenis) {
+            return null;
+        }
+
+        $r = RiwayatKaryawan::where('kd_rujukan', $p->kd_penempatan)
+            ->where('bagian', 'PENEMPATAN')
+            ->where('kd_jenis_riwayat', $jenis->kd_jenis_riwayat)
+            ->whereNotNull('nilai_lama')
+            ->orderBy('kd_riwayat_karyawan')
+            ->first();
+
+        $asal = $r?->nilai_lama;
+
+        if (is_string($asal)) {
+            $asal = json_decode($asal, true);
+        }
+
+        if (!is_array($asal) || !array_key_exists('tgl_selesai', $asal)) {
+            return null;
+        }
+
+        // Pastikan catatan itu memang milik penempatan sebelumnya yang sama
+        if (($asal['tgl_mulai'] ?? null) !== $lama->tgl_mulai || ($asal['kd_jabatan'] ?? null) !== $lama->kd_jabatan) {
+            return null;
+        }
+
+        return ['tgl' => $asal['tgl_selesai']];
+    }
+
     public function prosesBatalkan(string $kdPenempatan, ?string $alasan, $actor): array
     {
         $p = KaryawanPenempatan::lockForUpdate()->find($kdPenempatan);
@@ -353,8 +438,10 @@ class KaryawanPenempatanService
 
         $alasan = $this->bersihkanTeks(['a' => $alasan], [], ['a'])['a'];
         $this->pastikan($alasan !== null, 'Alasan pembatalan wajib diisi');
+        $this->pastikan($p->alasan !== self::PENANDA_KEMBALI, 'Penempatan ini dibuat otomatis setelah mutasi sementara. Batalkan mutasi sementaranya, bukan penempatan ini');
 
-        $dibuka = null;
+        $sebelumnya = null;
+        $kembali    = null;
 
         if ($p->sifat === 'UTAMA') {
             $sebelumnya = KaryawanPenempatan::where('kd_karyawan', $p->kd_karyawan)
@@ -365,20 +452,37 @@ class KaryawanPenempatanService
                 ->first();
 
             // Hanya dibuka kembali bila penempatan ini adalah penerus langsungnya (perusahaan sama = hasil mutasi)
-            if ($sebelumnya && $sebelumnya->kd_perusahaan === $p->kd_perusahaan) {
-                $sebelumnya->update(['tgl_selesai' => $p->tgl_selesai]);
-                $dibuka = $sebelumnya->kd_penempatan;
+            if ($sebelumnya && $sebelumnya->kd_perusahaan !== $p->kd_perusahaan) {
+                $sebelumnya = null;
             }
+
+            $kembali = $this->cariKembali($p);
         }
 
-        $sebelum = $this->snapshot($p);
+        $asli       = $sebelumnya ? $this->akhirSebelumMutasi($p, $sebelumnya) : null;
+        $bukaSampai = $kembali ? $kembali->tgl_selesai : ($asli ? $asli['tgl'] : $p->tgl_selesai);
+        $sebelum    = $this->snapshot($p);
+
         $p->update(['dibatalkan' => 'YA', 'alasan_batal' => $alasan]);
+
+        if ($kembali) {
+            $sebelumKembali = $this->snapshot($kembali);
+            $kembali->update(['dibatalkan' => 'YA', 'alasan_batal' => 'DIBATALKAN OTOMATIS BERSAMA MUTASI SEMENTARA']);
+            $this->catatRiwayatKaryawan($p->kd_karyawan, 'DIBATALKAN', 'PENEMPATAN', $kembali->kd_penempatan, $sebelumKembali, ['dibatalkan' => 'YA'], $this->hariIni(), 'Dibatalkan bersama mutasi sementara', $actor);
+        }
+
+        $dibuka = null;
+
+        if ($sebelumnya) {
+            $sebelumnya->update(['tgl_selesai' => $bukaSampai]);
+            $dibuka = $sebelumnya->kd_penempatan;
+        }
 
         $this->catatRiwayatKaryawan($p->kd_karyawan, 'DIBATALKAN', 'PENEMPATAN', $p->kd_penempatan, $sebelum, ['dibatalkan' => 'YA', 'penempatan_dibuka_kembali' => $dibuka], $this->hariIni(), $alasan, $actor);
 
         $this->sinkron->sinkron($p->kd_karyawan);
 
-        return ['kd_penempatan' => $p->kd_penempatan, 'dibuka_kembali' => $dibuka];
+        return ['kd_penempatan' => $p->kd_penempatan, 'dibuka_kembali' => $dibuka, 'kembali_ikut_dibatalkan' => $kembali !== null];
     }
 
     public function tempatkan(string $kd, array $d, $actor): array
@@ -426,11 +530,13 @@ class KaryawanPenempatanService
         $hariIni = $this->hariIni();
 
         return KaryawanPenempatan::with(['perusahaan:kd_perusahaan,nama', 'divisi:kd_divisi,nama_divisi', 'departemen:kd_departemen,nama_departemen', 'jabatan:kd_jabatan,nama_jabatan', 'jenis:kd_jenis_penempatan,kode,nama'])
+            ->withCount(['dokumen as jumlah_dokumen' => fn($q) => $q->where('status', 'AKTIF')])
             ->where('kd_karyawan', $kdKaryawan)
             ->orderByDesc('tgl_mulai')
             ->get()
             ->map(fn($p) => $p->toArray() + [
-                'status_tampil' => $this->statusPeriode($p->tgl_mulai, $p->tgl_selesai, $p->dibatalkan, $hariIni),
+                'status_tampil'    => $this->statusPeriode($p->tgl_mulai, $p->tgl_selesai, $p->dibatalkan, $hariIni),
+                'kembali_otomatis' => $p->alasan === self::PENANDA_KEMBALI,
             ])
             ->all();
     }

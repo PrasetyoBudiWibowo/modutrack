@@ -131,7 +131,8 @@ export default function DialogAkhiriKontrak({ kontrak, onTutup, onSelesai }: Pro
 
       <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-700">
         Mengakhiri kontrak tidak membuat kontrak baru dan tidak mengubah status kerja karyawan.
-        Untuk melanjutkan kerja, gunakan Perpanjang.
+        Untuk melanjutkan kerja, gunakan Perpanjang. Untuk memberhentikan karyawan, gunakan tombol
+        Karyawan keluar di kepala halaman.
       </p>
 
       {pesan && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{pesan}</p>}

@@ -14,7 +14,6 @@ use App\Service\Concerns\NormalizesText;
 use App\Service\Concerns\PeriodeKaryawan;
 use App\Service\Concerns\RunsInTransaction;
 
-/** Status kerja: AKTIF, CUTI_PANJANG, SKORSING, dan KELUAR. */
 class KaryawanStatusKerjaService
 {
     use GeneratesAuditData, RunsInTransaction, NormalizesText, BantuanKaryawan, PeriodeKaryawan;
@@ -69,7 +68,11 @@ class KaryawanStatusKerjaService
 
     // ---------------------------------------------------------------- proses
 
-    /** Mengubah antar AKTIF, CUTI_PANJANG, SKORSING; juga mengaktifkan kembali karyawan yang keluar. */
+    /**
+     * Mengubah antar AKTIF, CUTI_PANJANG, SKORSING; juga mengaktifkan kembali karyawan yang keluar.
+     * Untuk CUTI_PANJANG dan SKORSING, tgl_selesai (opsional) adalah hari terakhir status itu; sehari
+     * sesudahnya dibuat status AKTIF otomatis. Tanpa tgl_selesai, status terbuka sampai diubah lagi.
+     */
     public function prosesUbah(string $kdKaryawan, array $d, $actor): array
     {
         $this->ambilKaryawanTerkunci($kdKaryawan);
@@ -78,9 +81,15 @@ class KaryawanStatusKerjaService
 
         $status = strtoupper((string) ($d['status_kerja'] ?? ''));
         $mulai  = $d['tgl_mulai'] ?? null;
+        $selesai = $d['tgl_selesai'] ?? null;
 
         $this->pastikan(in_array($status, ['AKTIF', 'CUTI_PANJANG', 'SKORSING'], true), 'Status harus AKTIF, CUTI_PANJANG, atau SKORSING. Untuk keluar gunakan Karyawan Keluar');
         $this->pastikan($this->tanggalValid($mulai), 'Tanggal mulai wajib diisi dan harus valid');
+
+        if ($selesai !== null) {
+            $this->pastikan($status !== 'AKTIF', 'Status Aktif tidak memakai tanggal selesai');
+            $this->pastikan($this->tanggalValid($selesai) && $selesai >= $mulai, 'Tanggal selesai tidak boleh sebelum tanggal mulai');
+        }
 
         $this->pastikanTidakAdaSesudah($kdKaryawan, $mulai);
 
@@ -112,11 +121,28 @@ class KaryawanStatusKerjaService
         $kd = $this->buatBaris($kdKaryawan, [
             'status_kerja' => $status,
             'tgl_mulai'    => $mulai,
+            'tgl_selesai'  => $selesai,
             'nomor_surat'  => $d['nomor_surat'] ?? null,
             'catatan'      => $d['catatan'] ?? null,
         ], $actor);
 
-        $this->catatRiwayatKaryawan($kdKaryawan, 'STATUS_KERJA_DIUBAH', 'STATUS_KERJA', $kd, $sebelum, ['status_kerja' => $status, 'tgl_mulai' => $mulai], $mulai, $d['catatan'] ?? null, $actor);
+        $this->catatRiwayatKaryawan($kdKaryawan, 'STATUS_KERJA_DIUBAH', 'STATUS_KERJA', $kd, $sebelum, ['status_kerja' => $status, 'tgl_mulai' => $mulai, 'tgl_selesai' => $selesai], $mulai, $d['catatan'] ?? null, $actor);
+
+        // Kembali aktif otomatis sehari setelah masa cuti/skorsing berakhir
+        if ($selesai !== null) {
+            $kembali = $this->geser($selesai, 1);
+            $labelStatus = str_replace('_', ' ', $status);
+
+            $kdKembali = $this->buatBaris($kdKaryawan, [
+                'status_kerja' => 'AKTIF',
+                'tgl_mulai'    => $kembali,
+                'catatan'      => "KEMBALI AKTIF OTOMATIS SETELAH $labelStatus",
+            ], $actor);
+
+            $this->catatRiwayatKaryawan($kdKaryawan, 'STATUS_KERJA_DIUBAH', 'STATUS_KERJA', $kdKembali, ['status_kerja' => $status, 'tgl_selesai' => $selesai], ['status_kerja' => 'AKTIF', 'tgl_mulai' => $kembali], $kembali, "Kembali aktif otomatis setelah $labelStatus", $actor);
+
+            $peringatan[] = "Status kembali Aktif otomatis pada $kembali";
+        }
 
         $this->sinkron->sinkron($kdKaryawan);
 
@@ -143,6 +169,20 @@ class KaryawanStatusKerjaService
         $this->pastikan($alasan && $alasan->status === 'AKTIF', 'Alasan keluar tidak ditemukan atau tidak aktif');
 
         $keluar = $this->geser($terakhir, 1);
+
+        // Status terjadwal yang belum berjalan (mis. kembali aktif setelah cuti) dibatalkan otomatis
+        $terjadwal = KaryawanStatusKerja::where('kd_karyawan', $kdKaryawan)
+            ->where('dibatalkan', 'TIDAK')
+            ->where('tgl_mulai', '>=', $keluar)
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($terjadwal as $t) {
+            $this->pastikan($t->status_kerja !== 'KELUAR', 'Karyawan sudah berstatus keluar');
+            $sebelumT = $this->snapshot($t);
+            $t->update(['dibatalkan' => 'YA', 'alasan_batal' => 'DIBATALKAN OTOMATIS KARENA KARYAWAN KELUAR']);
+            $this->catatRiwayatKaryawan($kdKaryawan, 'DIBATALKAN', 'STATUS_KERJA', $t->kd_status_kerja, $sebelumT, ['dibatalkan' => 'YA'], $this->hariIni(), 'Karyawan keluar', $actor);
+        }
 
         $this->pastikanTidakAdaSesudah($kdKaryawan, $keluar);
 
@@ -259,13 +299,13 @@ class KaryawanStatusKerjaService
             ->lockForUpdate()
             ->first();
 
+        $sebelum = $this->snapshot($s);
+        $s->update(['dibatalkan' => 'YA', 'alasan_batal' => $alasan]);
+
         if ($sebelumnya) {
             $sebelumnya->update(['tgl_selesai' => null]);
             $dibuka = $sebelumnya->kd_status_kerja;
         }
-
-        $sebelum = $this->snapshot($s);
-        $s->update(['dibatalkan' => 'YA', 'alasan_batal' => $alasan]);
 
         $this->catatRiwayatKaryawan($s->kd_karyawan, 'DIBATALKAN', 'STATUS_KERJA', $s->kd_status_kerja, $sebelum, ['dibatalkan' => 'YA', 'status_dibuka_kembali' => $dibuka], $this->hariIni(), $alasan, $actor);
 

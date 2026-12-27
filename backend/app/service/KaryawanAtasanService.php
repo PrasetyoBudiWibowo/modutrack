@@ -132,13 +132,15 @@ class KaryawanAtasanService
             ->lockForUpdate()
             ->first();
 
+        $sebelum = $this->snapshot($a);
+
+        // Batalkan dulu, baru buka yang sebelumnya: kalau terbalik, periodenya tumpang tindih sesaat
+        $a->update(['dibatalkan' => 'YA', 'alasan_batal' => $alasan]);
+
         if ($sebelumnya) {
             $sebelumnya->update(['tgl_selesai' => $a->tgl_selesai]);
             $dibuka = $sebelumnya->kd_karyawan_atasan;
         }
-
-        $sebelum = $this->snapshot($a);
-        $a->update(['dibatalkan' => 'YA', 'alasan_batal' => $alasan]);
 
         $this->catatRiwayatKaryawan($a->kd_karyawan, 'DIBATALKAN', 'ATASAN', $a->kd_karyawan_atasan, $sebelum, ['dibatalkan' => 'YA', 'atasan_dibuka_kembali' => $dibuka], $this->hariIni(), $alasan, $actor);
 
