@@ -8,8 +8,10 @@ import {
   getRiwayatKontrak,
   getRiwayatStatusKerja,
   type KontrakBaris,
+  type StatusKerjaBaris,
 } from "@/service/hrd/karyawanDetailService";
 import { batalkanKontrak } from "@/service/hrd/karyawanKontrakService";
+import { batalkanStatusKerja } from "@/service/hrd/karyawanStatusKerjaService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { formatTanggal } from "@/src/lib/format";
 import { useMuat } from "./useMuat";
@@ -123,6 +125,53 @@ export default function TabKontrak({ kd, onUbah }: Props) {
       onUbah?.();
     } catch (error) {
       toast.error(getErrorMessage(error, "Kontrak gagal dibatalkan"));
+    }
+  };
+
+  // Yang boleh dibatalkan hanya status terbaru, dan hanya bila masih ada status sebelumnya
+  const statusAktif = (status.data?.data ?? []).filter((s) => s.dibatalkan === "TIDAK");
+  const statusTerbaru = statusAktif.length > 1 ? statusAktif[0] : undefined;
+
+  const batalkanStatus = async (s: StatusKerjaBaris) => {
+    const keluar = s.status_kerja === "KELUAR";
+
+    const hasil = await Swal.fire({
+      icon: "warning",
+      title: "Batalkan status kerja?",
+      text: keluar
+        ? "Status Keluar dianggap salah input dan status sebelumnya dibuka kembali. Kontrak, penempatan, dan atasan yang ditutup saat keluar TIDAK dibuka otomatis, dan akun login perlu diaktifkan kembali oleh super user. Tulis alasannya."
+        : "Status ini dianggap salah input dan status sebelumnya dibuka kembali. Tulis alasannya.",
+      input: "text",
+      inputPlaceholder: "ALASAN PEMBATALAN",
+      didOpen: () => {
+        const el = Swal.getInput();
+
+        el?.addEventListener("input", () => {
+          const { selectionStart: awal, selectionEnd: akhir } = el;
+
+          el.value = el.value.toUpperCase();
+          el.setSelectionRange(awal, akhir);
+        });
+      },
+      inputValidator: (v) => (v.trim().length < 5 ? "Alasan minimal 5 karakter" : undefined),
+      preConfirm: (v: string) => v.trim().toUpperCase(),
+      showCancelButton: true,
+      confirmButtonText: "Ya, batalkan",
+      cancelButtonText: "Kembali",
+      confirmButtonColor: "#dc2626",
+    });
+
+    if (!hasil.isConfirmed) return;
+
+    try {
+      const r = await batalkanStatusKerja(s.kd_status_kerja, String(hasil.value).trim());
+
+      toast.success("Status kerja dibatalkan, status sebelumnya dibuka kembali");
+      r.data.peringatan.forEach((p) => toast.warning(p, { duration: 12000 }));
+      muatUlangLokal();
+      onUbah?.();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Status kerja gagal dibatalkan"));
     }
   };
 
@@ -249,6 +298,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                             <button
                               type="button"
                               className={tombolBiasa}
+                              title="Hanya menutup kontrak. Untuk memberhentikan karyawan, gunakan tombol Karyawan keluar di kepala halaman"
                               onClick={() => setDialog({ jenis: "akhiri", kontrak: k })}
                             >
                               <CalendarX2 size={12} /> Akhiri
@@ -296,6 +346,9 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                       {periode(s.tgl_mulai, s.tgl_selesai)}
                     </span>
                   </div>
+                  {s.dibatalkan === "YA" && s.alasan_batal && (
+                    <p className="mt-1 text-xs text-gray-400">{s.alasan_batal}</p>
+                  )}
                   {(s.alasan_keluar || s.catatan || s.nomor_surat) && (
                     <p className="mt-1 text-xs text-gray-500">
                       {[
@@ -308,7 +361,18 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                     </p>
                   )}
                 </div>
-                <BadgePeriode status={s.status_tampil} />
+                <div className="flex items-center gap-2">
+                  <BadgePeriode status={s.status_tampil} />
+                  {statusTerbaru?.kd_status_kerja === s.kd_status_kerja && (
+                    <button
+                      type="button"
+                      className={tombolBahaya}
+                      onClick={() => void batalkanStatus(s)}
+                    >
+                      <Ban size={12} /> Batalkan
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
