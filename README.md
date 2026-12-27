@@ -6,7 +6,7 @@ Aplikasi fullstack yang dibangun dengan **Laravel 11 (API)**, **Next.js (Web)**,
 
 # 📌 Gambaran Umum
 
-Modutrack adalah sistem fullstack untuk mengelola user, module, data master HRD, dan pelacakan aktivitas di platform web dan mobile.
+Modutrack adalah sistem fullstack untuk mengelola user, module, data master, dan **data karyawan (HRD)** di platform web dan mobile.
 
 Proyek ini memakai arsitektur multi-platform:
 
@@ -32,49 +32,41 @@ modutrack/
 
 ## 🔧 Backend
 
-- Laravel 11
-- PHP 8.2+
-- PostgreSQL
+- Laravel 11, PHP 8.2+
+- PostgreSQL (butuh ekstensi `btree_gist`, diaktifkan oleh migration)
 - Laravel Sanctum
 - PhpSpreadsheet (import dan export Excel)
 - DomPDF (export PDF)
+- Ekstensi PHP GD (pengolahan foto dan thumbnail berkas)
 
 ## 🌐 Frontend Web
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- Axios
-- Zustand
-- SweetAlert2
-- Lucide React
+- Next.js 16, React 19, TypeScript
+- Tailwind CSS 4
+- Axios, Zustand
+- TanStack Table, Recharts
+- react-select, react-day-picker
+- SweetAlert2 (konfirmasi), Sonner (toast), Lucide React (ikon)
 
 ## 📱 Frontend Mobile
 
-- React Native
-- Expo
-- Expo Router
-- Axios
+- React Native, Expo, Expo Router, Axios
 
 ---
 
 # 🔐 Alur Autentikasi
 
-Autentikasi memakai:
-
-- Token Laravel Sanctum
-- Route API yang diproteksi
-- Pengecekan sesi otomatis
-- Logout otomatis saat sesi berakhir
+- Token Laravel Sanctum, route API diproteksi
+- Pengecekan sesi otomatis dan logout otomatis saat sesi berakhir
 - Satu login aktif per user (login baru menghapus token lama)
 - Tidak ada register publik, user baru dibuat oleh admin
+- Akses per module dan menu diatur lewat Hak Akses
 
 ---
 
 # 🛡️ Keamanan
 
-Keamanan dibangun bertahap. Aturannya bisa diubah Super Admin lewat menu **Keamanan**, langsung berlaku tanpa restart.
+Aturannya bisa diubah Super Admin lewat menu **Keamanan**, langsung berlaku tanpa restart.
 
 ## 🔑 Proteksi Login
 
@@ -82,8 +74,7 @@ Keamanan dibangun bertahap. Aturannya bisa diubah Super Admin lewat menu **Keama
 - Akun dikunci dari semua IP bila gagal login datang dari banyak IP berbeda
 - Akun di-suspend otomatis setelah beberapa kali dikunci (Super Admin tidak pernah di-suspend)
 - Pesan error sama untuk user name salah dan password salah
-- Password yang benar tetap ditolak selama akun terkunci
-- Setiap percobaan login disimpan di `tbl_percobaan_login`
+- Setiap percobaan login disimpan di `tbl_percobaan_login`, dan data lama dibersihkan otomatis tiap hari
 
 ## ⏱️ Sesi
 
@@ -93,16 +84,11 @@ Keamanan dibangun bertahap. Aturannya bisa diubah Super Admin lewat menu **Keama
 
 ## 🔒 Password
 
-- Admin membuat user, password bisa acak atau diketik admin
-- Password sementara hanya ditampilkan sekali
-- User wajib ganti password saat login pertama (bisa diatur)
+- Password sementara hanya ditampilkan sekali, user wajib menggantinya saat login pertama (bisa diatur)
 - Reset password oleh admin: sesi lama diakhiri dan kunci login dibuka
-- Aturan password bisa diatur: minimal karakter, huruf besar dan kecil, angka, karakter khusus
+- Aturan bisa diatur: minimal karakter, huruf besar dan kecil, angka, karakter khusus
 - Password tidak boleh sama dengan atau mengandung user name
-- Riwayat password: user tidak boleh memakai ulang N password terakhir
-- Riwayat lama dihapus otomatis agar tabel tidak membengkak
-- Kadaluarsa password: user wajib ganti setelah N hari
-- Aturan dicek server, form di browser hanya membantu user
+- Riwayat password dan kadaluarsa password
 - Reset darurat password Super Admin lewat server (perintah artisan)
 
 ## 🧾 Audit
@@ -110,59 +96,65 @@ Keamanan dibangun bertahap. Aturannya bisa diubah Super Admin lewat menu **Keama
 - Setiap perubahan pengaturan keamanan disimpan beserta siapa, kapan, dan perangkatnya
 - Tabel baru memakai kolom audit `tgl_input`, `waktu_input`, `user_input` dan kolom perangkat
 
-## ⚙️ Pengaturan Keamanan (menu Keamanan)
-
-| Kelompok | Pengaturan |
-| --- | --- |
-| Login | maksimal gagal login, lama kunci, jumlah IP berbeda, jumlah kunci sebelum suspend, lama suspend |
-| Sesi | batas tidak aktif user, batas tidak aktif Super Admin, umur maksimal sesi |
-| Password | minimal karakter, huruf besar dan kecil, angka, karakter khusus, batas pemakaian ulang, jumlah riwayat disimpan, masa berlaku (hari), wajib ganti saat login pertama |
-
-Fitur lain di menu ini:
-
-- Riwayat perubahan setiap pengaturan
-- Hitung ulang tanggal kadaluarsa password untuk semua user
-
 ---
 
 # 🔥 Fitur Saat Ini
 
-## ✅ Selesai
+## ✅ Management dan Master
 
-### Backend API
+- Login, sesi, ganti password, dan pengaturan keamanan (lihat di atas)
+- Module, Menu, User, dan Hak Akses
+- Wilayah: Provinsi, Kota/Kabupaten, Kecamatan, Kelurahan
+- Dashboard HRD
 
-- Login, Check Session, Logout
-- Ganti Password
-- Autentikasi user dengan Sanctum
-- Batas sesi tidak aktif dan umur maksimal sesi
-- Kunci login dan suspend otomatis
-- Buat User dan Reset Password oleh admin
-- Aturan, riwayat, dan kadaluarsa password
-- API Pengaturan Keamanan beserta riwayat perubahan
-- Manajemen Module, Menu, dan Hak Akses
-- Data master Perusahaan, Tipe Perusahaan, Divisi, Departemen
-- Import (preview Excel lalu commit) dan Export (Excel dan PDF) untuk Divisi dan Departemen
-- Data master tidak pernah dihapus, hanya diubah menjadi aktif atau tidak aktif
+## ✅ Struktur Organisasi
 
-### Frontend Web
+- Tipe Perusahaan, Perusahaan, Divisi, Departemen, Level Jabatan, Jabatan
+- Import Excel (preview lalu commit): Divisi, Departemen, Jabatan, Level Jabatan
+- Export Excel dan PDF: Divisi, Departemen, Jabatan
+- Jabatan punya induk, dipakai untuk mengusulkan atasan langsung
+- Setiap perubahan dicatat di tabel riwayat masing-masing
 
-- Halaman Login
-- Halaman Ganti Password (juga dipakai saat user wajib ganti password)
-- Layout Dashboard, Sidebar, Navbar
-- Proteksi route dan redirect otomatis ke login
-- Pengecekan sesi dan logout otomatis
-- Management: Module, Menu, User, Hak Akses, Keamanan
-- HRD: Perusahaan, Divisi, Departemen
-- Service API modular
+## ✅ Data Karyawan (HRD)
 
-## 🚧 Berikutnya
+**Master Karyawan**
+- Daftar karyawan dengan pencarian dan filter, status kerja ikut tampil
+- **Draft karyawan**: wizard 9 langkah (data umum, profil dan identitas, alamat, keluarga, rekening, pendidikan dan pengalaman, kontrak dan penempatan, berkas, tinjau). Draft tersimpan otomatis dan dibersihkan otomatis bila lama tidak disentuh
+- **Import dari Excel** (preview lalu commit)
 
-- Penjaga halaman admin
-- Pembersihan data percobaan login lama
-- 2FA untuk Super Admin
-- Log akses data
-- Desain akses per perusahaan
-- Jabatan
+**Halaman detail karyawan** (6 tab)
+- **Ringkasan** dan **Profil** (identitas, alamat, keluarga, rekening, pendidikan, pengalaman)
+- **Kontrak**: kontrak baru, perpanjang, angkat tetap, akhiri, dan batalkan, dengan unggah PDF. Status kerja ikut ditampilkan
+- **Penempatan**:
+  - **Mutasi** dalam satu perusahaan, permanen atau sementara (kembali otomatis ke penempatan semula)
+  - **Penempatan tambahan** (rangkap tugas), akhiri, dan batalkan
+  - Unggah SK penempatan (PDF)
+  - **Atasan langsung**: tetapkan dari usulan struktur jabatan atau cari manual, akhiri, dan batalkan
+  - Semua mutasi tetap tercatat sebagai riwayat, walaupun sudah dibatalkan
+- **Berkas**: PDF dan foto, versi berkas, thumbnail, kategori dengan batas ukuran, dan foto profil
+- **Riwayat perubahan**: catatan siapa mengubah apa dan kapan
+
+**Status kerja**
+- Ubah status kerja (Aktif, Cuti panjang, Skorsing), dengan tanggal selesai opsional dan kembali Aktif otomatis
+- **Karyawan keluar**: menutup penempatan, atasan, dan kontrak, serta menonaktifkan akun login. Ada peringatan hukum bila kontrak waktu tertentu diputus sebelum waktunya
+- Batalkan status terakhir, aktifkan kembali
+
+**Pengaturan HRD** disimpan di tabel `pengaturan_hrd` (jam dan status sinkronisasi harian, masa simpan draft, masa simpan arsip berkas). Belum ada halaman untuk mengubahnya, jadi saat ini diubah lewat database.
+
+## ✅ Mobile
+
+Baru kerangka awal: halaman login dan halaman beranda. Belum ada fitur HRD di mobile.
+
+---
+
+# 🧠 Aturan Penting Data Karyawan
+
+- **Data tidak pernah dihapus.** Kesalahan input dibatalkan (`dibatalkan = YA` beserta alasan), tidak dihapus
+- **Periode tidak boleh tumpang tindih.** Kontrak, status kerja, dan penempatan utama dijaga oleh *exclusion constraint* PostgreSQL, bukan hanya oleh kode
+- **Urutan batalkan:** batalkan baris sekarang dulu, baru buka kembali baris sebelumnya. Kalau terbalik, constraint menolak (kode `23P01`)
+- **Salinan di `master_karyawan`** (jabatan, perusahaan, status kerja, atasan) disalin dari riwayat oleh tugas `karyawan:sinkron`, jadi riwayatlah sumber kebenarannya
+- **Semua teks yang diketik disimpan huruf besar** (kecuali email, website, URL, password)
+- **Server adalah penjaga akhir.** Validasi di browser hanya membantu user
 
 ---
 
@@ -170,36 +162,49 @@ Fitur lain di menu ini:
 
 ```bash
 cd backend
-```
-
-Install dependency:
-
-```bash
 composer install
-```
-
-Salin env:
-
-```bash
 cp .env.example .env
-```
-
-Generate key:
-
-```bash
 php artisan key:generate
 ```
 
-Jalankan migration:
+Atur koneksi PostgreSQL di `.env` (contoh bawaan masih `sqlite`, ganti):
+
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=modutrack
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
+
+Lalu jalankan migration:
 
 ```bash
 php artisan migrate
 ```
 
-Jalankan seeder pengaturan keamanan:
+> Migration mengaktifkan ekstensi `btree_gist`. User database perlu hak untuk membuat ekstensi.
+
+Seeder keamanan dan HRD (jalankan sekali, aman diulang):
+
+> Jangan jalankan `php artisan db:seed` tanpa `--class`: `DatabaseSeeder` masih bawaan Laravel dan tidak dipakai.
 
 ```bash
 php artisan db:seed --class=PengaturanKeamananSeeder
+
+# data awal untuk riwayat tiap master (wajib sebelum memakai fitur terkait)
+php artisan db:seed --class=JenisRiwayatPerusahaanSeeder
+php artisan db:seed --class=JenisRiwayatDivisiSeeder
+php artisan db:seed --class=JenisRiwayatDepartemenSeeder
+php artisan db:seed --class=JenisRiwayatJabatanSeeder
+
+# referensi karyawan: jenis kontrak, jenis penempatan, alasan keluar,
+# kategori berkas, hubungan keluarga, jenjang pendidikan, bank,
+# jenis riwayat karyawan, pengaturan HRD
+php artisan db:seed --class=KaryawanSeeder
+
+php artisan db:seed --class=PekerjaanSeeder
 ```
 
 Buat Super Admin pertama (password ditanyakan di terminal, maksimal 2 Super Admin):
@@ -214,17 +219,43 @@ Jalankan server:
 php artisan serve
 ```
 
-URL backend bawaan:
+URL backend bawaan: `http://localhost:8000`
 
-```
-http://localhost:8000
-```
+### 🗺️ Data Wilayah
 
-Reset darurat password Super Admin (hanya dari server):
+Tidak ada seeder untuk wilayah. Setelah login sebagai Super Admin, isi lewat fitur sinkronisasi di halaman Provinsi, Kota/Kabupaten, Kecamatan, lalu Kelurahan (berurutan). Lakukan ini sebelum mengisi alamat karyawan.
+
+## ⏰ Tugas Terjadwal
+
+Tugas berikut berjalan lewat scheduler Laravel:
+
+| Perintah | Jadwal | Fungsi |
+| --- | --- | --- |
+| `login:bersihkan-percobaan` | harian 02:00 | Membersihkan percobaan login lama |
+| `karyawan:sinkron` | sesuai pengaturan HRD | Menyalin keadaan karyawan hari ini ke `master_karyawan` dan menonaktifkan akun karyawan yang sudah keluar |
+| `karyawan:bersihkan-draft` | harian 01:30 | Mengosongkan draft karyawan yang lama tidak disentuh |
+
+Selama development jalankan scheduler dengan:
 
 ```bash
-php artisan user:reset-password-super-admin "NAMA"
+php artisan schedule:work
 ```
+
+Di server, pasang cron `* * * * * php artisan schedule:run`.
+
+Perintah bantu lain:
+
+```bash
+php artisan karyawan:sinkron          # sinkron manual
+php artisan karyawan:periksa-selisih  # periksa salinan vs riwayat (tidak mengubah data)
+php artisan user:reset-password-super-admin "NAMA"   # darurat, hanya dari server
+```
+
+## 📁 Berkas Karyawan
+
+- File disimpan di `storage/app/private` (tidak bisa diakses langsung dari web, jangan di-commit)
+- Pastikan ekstensi **GD** aktif
+- Batas unggah PHP (`upload_max_filesize` dan `post_max_size`) harus lebih besar dari batas berkas di HRD (mis. 40M)
 
 ---
 
@@ -232,25 +263,16 @@ php artisan user:reset-password-super-admin "NAMA"
 
 ```bash
 cd frontend-web
-```
-
-Install dependency:
-
-```bash
 npm install
-```
-
-Jalankan development server:
-
-```bash
 npm run dev
 ```
 
-URL frontend:
+URL frontend: `http://localhost:3000`
 
-```
-http://localhost:3000
-```
+Aturan frontend:
+- Halaman HRD berada di `app/dashboard/(module)/[module]/(hrd)`, logikanya di `src/features/hrd`
+- Service API terpisah per fitur di `service/hrd`
+- Setiap isian teks dibuat huruf besar di sisi klien, dan diperiksa lagi oleh server
 
 ---
 
@@ -258,33 +280,17 @@ http://localhost:3000
 
 ```bash
 cd frontend-mobile
-```
-
-Install dependency:
-
-```bash
 npm install
-```
-
-Jalankan Expo:
-
-```bash
 npm start
 ```
 
-Jalankan Android Emulator:
-
-```
-Tekan "a"
-```
+Untuk Android Emulator tekan `a`.
 
 ---
 
 # ⚠️ Catatan Penting
 
 ## URL API di Android Emulator
-
-Jika memakai Android Emulator:
 
 ```
 http://10.0.2.2:8000
@@ -295,32 +301,46 @@ karena Android Emulator tidak bisa mengakses localhost.
 ## 🔒 Batas Waktu Sesi
 
 - Logout otomatis saat tidak ada aktivitas, batasnya diatur di menu Keamanan
-- Token dihapus dari `personal_access_tokens`
 - Super Admin punya batas tidak aktif sendiri
 - Sesi juga berakhir setelah umur maksimal sesi tercapai
 
 ## 🔑 Aturan Ganti Password
 
 - Aturan dibaca dari server, jadi daftar centang di form selalu mengikuti pengaturan
-- Aturan baru hanya berlaku untuk password baru, password lama tidak diperiksa ulang
-- Minimal karakter 8 sampai 64
+- Aturan baru hanya berlaku untuk password baru
+
+---
+
+# 🚧 Berikutnya
+
+**Modul Karyawan**
+- Form **Pindah perusahaan** (backend sudah ada)
+- Laporan mutasi dan riwayat penempatan
+- Pembersihan dan pengarsipan berkas karyawan yang sudah keluar (`berkas:bersihkan`), beserta halaman pengaturan HRD
+- Master perguruan tinggi
+- Pengujian otomatis (PHPUnit) dengan database terpisah
+
+**Modul lain**
+- **Pengajuan Cuti** (jenis cuti, saldo, persetujuan atasan dan HRD), menu Waktu Kerja
+- Kalender Waktu Kerja, lalu absensi
+- Penggajian (menu sudah disiapkan, fiturnya belum dibuat)
+
+**Keamanan**
+- Penjaga halaman admin
+- 2FA untuk Super Admin
+- Log akses data (tabel sudah ada)
+- Desain akses per perusahaan
 
 ---
 
 # 🧠 Catatan Pengembangan
 
-Proyek ini mengikuti:
-
-- Clean architecture
-- Service yang bisa dipakai ulang
-- Implementasi bertahap, langkah demi langkah
-- Tidak over-engineering
-- Struktur frontend modular
-- File terpisah per fitur (service, controller, dan TS service sendiri)
-- Input teks disimpan huruf besar (kecuali email, website, URL, password)
-- Semua pilihan memakai SearchSelect
+- Clean architecture dan service yang bisa dipakai ulang
+- Implementasi bertahap, tidak over-engineering
+- Struktur frontend modular, file terpisah per fitur (service, controller, dan TS service sendiri)
+- Semua pilihan memakai SearchSelect atau select bawaan sesuai konteks
 - Create dan edit memakai modal terpisah
-- Server selalu menjadi penjaga akhir, frontend hanya membantu user
+- Data master tidak pernah dihapus, hanya diubah menjadi aktif atau tidak aktif
 
 ---
 
