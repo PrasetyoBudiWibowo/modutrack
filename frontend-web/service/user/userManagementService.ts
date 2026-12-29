@@ -19,6 +19,19 @@ export type ManagedUser = {
   login_terakhir: string | null;
   blokir_aktif: BlokirAktif | null;
   foto_url: string | null;
+  foto_karyawan_url: string | null;
+  asal_akun: "KARYAWAN" | "MANUAL";
+  karyawan: {
+    kd_karyawan: string;
+    nomor_induk: string;
+    nama_lengkap: string;
+    status_kerja: string | null;
+  } | null;
+  bukti: {
+    nama_file_asli: string;
+    ukuran_byte: number;
+    tgl_input: string;
+  } | null;
 };
 
 export type RiwayatBlokir = {

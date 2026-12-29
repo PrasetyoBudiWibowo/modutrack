@@ -2,9 +2,11 @@
 
 namespace App\Service;
 
+use App\Models\MasterKaryawan;
 use App\Models\tbl_user;
 use App\Models\tbl_level_user;
 use App\Models\UserBlokir;
+use App\Models\UserBukti;
 use App\Service\Concerns\GeneratesAuditData;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -94,8 +96,19 @@ class UserManagementService
 
         $blocks = UserBlokir::where('status', 'AKTIF')->get()->keyBy('kd_user');
 
-        return tbl_user::with('level')->orderBy('user_name')->get()->map(function ($u) use ($blocks, $actor) {
-            $b = $blocks->get($u->kd_user);
+        $karyawan = MasterKaryawan::whereNotNull('kd_user')
+            ->get(['kd_user', 'kd_karyawan', 'nomor_induk', 'nama_lengkap', 'status_kerja'])
+            ->keyBy('kd_user');
+
+        $fotoKaryawan = app(BerkasKaryawanService::class)
+            ->fotoKecilBanyak($karyawan->pluck('kd_karyawan')->all());
+
+        $bukti = UserBukti::orderBy('kd_bukti')->get()->keyBy('kd_user');
+
+        return tbl_user::with('level')->orderBy('user_name')->get()->map(function ($u) use ($blocks, $actor, $karyawan, $bukti, $fotoKaryawan) {
+            $b  = $blocks->get($u->kd_user);
+            $k  = $karyawan->get($u->kd_user);
+            $bk = $bukti->get($u->kd_user);
 
             return [
                 'kd_user'        => Crypt::encryptString($u->kd_user),
@@ -116,6 +129,19 @@ class UserManagementService
                     'selesai_at' => $b->selesai_at?->toIso8601String(),
                 ] : null,
                 'foto_url' => $this->photoUrl($u->img_user, $u->format_img_user),
+                'foto_karyawan_url' => $k ? ($fotoKaryawan[$k->kd_karyawan] ?? null) : null,
+                'asal_akun' => $u->asal_akun,
+                'karyawan'  => $k ? [
+                    'kd_karyawan'  => $k->kd_karyawan,
+                    'nomor_induk'  => $k->nomor_induk,
+                    'nama_lengkap' => $k->nama_lengkap,
+                    'status_kerja' => $k->status_kerja,
+                ] : null,
+                'bukti' => $bk ? [
+                    'nama_file_asli' => $bk->nama_file_asli,
+                    'ukuran_byte'    => (int) $bk->ukuran_byte,
+                    'tgl_input'      => $bk->tgl_input,
+                ] : null,
             ];
         });
     }
@@ -132,10 +158,24 @@ class UserManagementService
                 return $error;
             }
 
+            if ($aktif) {
+                $keluar = MasterKaryawan::where('kd_user', $kdUser)->where('status_kerja', 'KELUAR')->exists();
+
+                if ($keluar) {
+                    DB::rollBack();
+
+                    return [
+                        'status'  => false,
+                        'code'    => 422,
+                        'message' => 'Karyawan pemilik akun ini sudah keluar, akun tidak dapat diaktifkan',
+                    ];
+                }
+            }
+
             $target->update(['status_user' => $aktif ? 'ACTIVE' : 'INACTIVE']);
 
             if (!$aktif) {
-                $target->tokens()->delete(); // sesi berakhir saat itu juga
+                $target->tokens()->delete();
             }
 
             DB::commit();

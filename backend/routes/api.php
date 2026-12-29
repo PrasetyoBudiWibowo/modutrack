@@ -108,6 +108,8 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/update', [UserManagementController::class, 'ubah']);
         Route::post('/buat', [UserBaruController::class, 'createUserBaru']);
         Route::post('/reset-password', [PasswordUserController::class, 'updatePasswordReset']);
+        Route::get('/karyawan-tersedia', [UserBaruController::class, 'karyawanTersedia']);
+        Route::get('/bukti', [UserBaruController::class, 'bukti']);
     });
 
     Route::prefix('pengaturan-keamanan')->middleware('level:1')->group(function () {
