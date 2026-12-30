@@ -32,6 +32,9 @@ type ModePassword = "ACAK" | "MANUAL";
 
 const MAKS_BUKTI = 2 * 1024 * 1024;
 
+// Email disembunyikan dulu (belum dipakai). Ubah ke true untuk menampilkannya lagi.
+const TAMPILKAN_EMAIL = false;
+
 const initialInput: UserBaruInput = {
   asal_akun: "KARYAWAN",
   kd_karyawan: "",
@@ -371,7 +374,7 @@ export default function ModalCreateUser({ onClose, onSuccess }: Props) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {TAMPILKAN_EMAIL && (
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
                 Email <span className="text-xs font-normal text-gray-400">(opsional)</span>
@@ -386,68 +389,68 @@ export default function ModalCreateUser({ onClose, onSuccess }: Props) {
               />
               {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
             </div>
+          )}
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                Berkas bukti{" "}
-                {dariKaryawan ? (
-                  <span className="text-xs font-normal text-gray-400">(opsional)</span>
-                ) : (
-                  <span className="text-red-500">*</span>
-                )}
-              </label>
-
-              <input
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,.pdf"
-                onChange={handleFile}
-                className="hidden"
-              />
-
-              {bukti ? (
-                <div
-                  className="flex items-center justify-between gap-3 rounded-lg border
-                    border-gray-300 px-3 py-2"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <FileText size={18} className="flex-shrink-0 text-red-500" />
-                    <span className="truncate text-sm text-gray-700">{bukti.name}</span>
-                    <span className="flex-shrink-0 text-xs text-gray-400">
-                      {teksUkuran(bukti.size)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBukti(null)}
-                    title="Buang berkas"
-                    className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Berkas bukti{" "}
+              {dariKaryawan ? (
+                <span className="text-xs font-normal text-gray-400">(opsional)</span>
               ) : (
+                <span className="text-red-500">*</span>
+              )}
+            </label>
+
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={handleFile}
+              className="hidden"
+            />
+
+            {bukti ? (
+              <div
+                className="flex items-center justify-between gap-3 rounded-lg border border-gray-300
+                  px-3 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <FileText size={18} className="flex-shrink-0 text-red-500" />
+                  <span className="truncate text-sm text-gray-700">{bukti.name}</span>
+                  <span className="flex-shrink-0 text-xs text-gray-400">
+                    {teksUkuran(bukti.size)}
+                  </span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => fileInput.current?.click()}
-                  className={`flex w-full items-center justify-center gap-2 rounded-lg border
-                    border-dashed px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 ${
-                      errors.bukti ? "border-red-500" : "border-gray-300"
-                    }`}
+                  onClick={() => setBukti(null)}
+                  title="Buang berkas"
+                  className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50"
                 >
-                  <FileText size={18} />
-                  Pilih berkas PDF
+                  <Trash2 size={16} />
                 </button>
-              )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                className={`flex w-full items-center justify-center gap-2 rounded-lg border
+                  border-dashed px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 ${
+                    errors.bukti ? "border-red-500" : "border-gray-300"
+                  }`}
+              >
+                <FileText size={18} />
+                Pilih berkas PDF
+              </button>
+            )}
 
-              <p className="mt-1 text-xs text-gray-400">
-                PDF, maksimal 2 MB.{" "}
-                {dariKaryawan
-                  ? "Boleh dilampirkan sebagai arsip, mis. surat persetujuan."
-                  : "Contoh: surat penugasan atau persetujuan perusahaan yang menyatakan akun ini sah."}
-              </p>
-              {errors.bukti && <p className="mt-1 text-xs text-red-500">{errors.bukti}</p>}
-            </div>
+            <p className="mt-1 text-xs text-gray-400">
+              PDF, maksimal 2 MB.{" "}
+              {dariKaryawan
+                ? "Boleh dilampirkan sebagai arsip, mis. surat persetujuan."
+                : "Contoh: surat penugasan atau persetujuan perusahaan yang menyatakan akun ini sah."}
+            </p>
+            {errors.bukti && <p className="mt-1 text-xs text-red-500">{errors.bukti}</p>}
           </div>
 
           <div>

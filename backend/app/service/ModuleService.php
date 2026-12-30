@@ -125,8 +125,34 @@ class ModuleService
         ];
     }
 
+    /**
+     * Slug module menjadi segmen pertama URL halaman (/<slug>/<halaman>), jadi tidak boleh
+     * sama dengan rute statis aplikasi.
+     */
+    private const SLUG_DILARANG = [
+        'dashboard', 'login', 'register', 'ganti-password', 'provinsi', 'kota', 'kecamatan',
+        'kelurahan', 'akses', 'import-data', 'keamanan', 'menus', 'modules', 'users', 'api',
+        'storage', 'sanctum', 'favicon.ico',
+    ];
+
+    private function slugDilarang(?string $urlModule): bool
+    {
+        if (!$urlModule || !preg_match('#^/dashboard/([^/]+)$#', $urlModule, $m)) {
+            return false;
+        }
+
+        return in_array(strtolower($m[1]), self::SLUG_DILARANG, true);
+    }
+
     public function createModule(array $data, string $userName)
     {
+        if ($this->slugDilarang($data['url_module'] ?? null)) {
+            return [
+                'status'  => false,
+                'message' => 'Nama URL module bentuk ini dipakai oleh halaman sistem. Gunakan nama lain.',
+            ];
+        }
+
         try {
             DB::beginTransaction();
 
@@ -210,6 +236,14 @@ class ModuleService
 
     public function updateModule(string $kdModule, array $data)
     {
+        if ($this->slugDilarang($data['url_module'] ?? null)) {
+            return [
+                'status'  => false,
+                'code'    => 422,
+                'message' => 'Nama URL module bentuk ini dipakai oleh halaman sistem. Gunakan nama lain.',
+            ];
+        }
+
         try {
             DB::beginTransaction();
 

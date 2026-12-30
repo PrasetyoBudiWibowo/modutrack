@@ -19,23 +19,23 @@ export const staticMenu: MenuItem[] = [
     children: [
       {
         name: "Module",
-        url: "/dashboard/modules",
+        url: "/modules",
       },
       {
         name: "Menu",
-        url: "/dashboard/menus",
+        url: "/menus",
       },
       {
         name: "User",
-        url: "/dashboard/users",
+        url: "/users",
       },
       {
         name: "Hak Akses",
-        url: "/dashboard/akses",
+        url: "/akses",
       },
       {
         name: "Keamanan",
-        url: "/dashboard/keamanan",
+        url: "/keamanan",
       },
     ],
   },
@@ -67,7 +67,7 @@ export const staticMenu: MenuItem[] = [
     children: [
       {
         name: "Import Excel",
-        url: "/dashboard/import-data",
+        url: "/import-data",
       },
     ],
   },

@@ -337,7 +337,7 @@ export default function ModalCreateMenu({ show, onClose, onSuccess }: Props) {
                 name="url_menu"
                 value={input.url_menu}
                 onChange={handleChange}
-                placeholder="Contoh: /dashboard/hrd/karyawan"
+                placeholder="Contoh: /hrd/karyawan"
                 className={`w-full px-3 py-2 rounded-lg border transition focus:outline-none focus:ring-2 focus:ring-blue-400 ${
                   errors.url_menu ? "border-red-500" : "border-gray-300"
                 }`}

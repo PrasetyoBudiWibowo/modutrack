@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -191,7 +192,7 @@ export default function KaryawanPage() {
 
     try {
       const kd = await siapkanDraftBaru();
-      router.push(`/dashboard/${module}/karyawan/draft/${kd}`);
+      router.push(urlHalaman(module, "karyawan", "draft", kd));
     } catch (error) {
       toast.error(getErrorMessage(error, "Draft karyawan gagal dibuat"));
       setMembuatDraft(false);
@@ -210,7 +211,7 @@ export default function KaryawanPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            href={`/dashboard/${module}/karyawan/draft`}
+            href={urlHalaman(module, "karyawan", "draft")}
             className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2
               text-sm font-medium text-gray-700 transition hover:bg-gray-100"
           >
@@ -381,7 +382,7 @@ export default function KaryawanPage() {
 
                           <div>
                             <Link
-                              href={`/dashboard/${module}/karyawan/${k.kd_karyawan}`}
+                              href={urlHalaman(module, "karyawan", k.kd_karyawan)}
                               className="font-medium text-gray-800 transition hover:text-blue-600
                                 hover:underline"
                             >
@@ -427,7 +428,7 @@ export default function KaryawanPage() {
                               <span className="text-gray-800">{k.jenis_kontrak}</span>
                               <BadgeKontrak
                                 k={k}
-                                href={`/dashboard/${module}/karyawan/${k.kd_karyawan}?tab=kontrak`}
+                                href={`${urlHalaman(module, "karyawan", k.kd_karyawan)}?tab=kontrak`}
                               />
                             </div>
                             <div className="mt-0.5 text-xs text-gray-500">

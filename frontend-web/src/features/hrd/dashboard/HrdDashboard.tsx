@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Users } from "lucide-react";
@@ -279,7 +280,7 @@ export default function HrdDashboard() {
               )}
 
               <Link
-                href="/dashboard/hrd/karyawan"
+                href={urlHalaman("hrd", "karyawan")}
                 className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline"
               >
                 Buka daftar karyawan

@@ -203,7 +203,7 @@ export default function ModalCreateModule({ show, onClose, onSuccess }: Props) {
               name="url_module"
               value={input.url_module}
               onChange={handleChange}
-              placeholder="Contoh: /dashboard/users"
+              placeholder="Contoh: /dashboard/hrd"
               className="w-full px-3 py-2 rounded-lg border border-gray-300 transition focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>

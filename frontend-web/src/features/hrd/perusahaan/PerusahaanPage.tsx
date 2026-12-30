@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -108,7 +109,7 @@ export default function PerusahaanPage() {
 
   const adaGrupUtama = items.some((p) => p.kd_induk === null);
   const adaTipe = tipe.length > 0;
-  const urlTipe = `/dashboard/${slug}/tipe-perusahaan`;
+  const urlTipe = urlHalaman(slug, "tipe-perusahaan");
 
   const iconBtn = "rounded-lg p-1.5 transition";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import Swal from "sweetalert2";
@@ -25,7 +26,7 @@ export default function TipePerusahaanPage() {
   const [buat, setBuat] = useState(false);
   const [ubah, setUbah] = useState<TipePerusahaan | null>(null);
   const { module: slug } = useParams<{ module: string }>();
-  const urlPerusahaan = `/dashboard/${slug}/perusahaan`;
+  const urlPerusahaan = urlHalaman(slug, "perusahaan");
 
   const load = useCallback(async () => {
     try {

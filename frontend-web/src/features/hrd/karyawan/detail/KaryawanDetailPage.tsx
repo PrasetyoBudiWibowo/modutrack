@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -71,7 +72,7 @@ export default function KaryawanDetailPage() {
 
   const kembali = (
     <Link
-      href={`/dashboard/${module}/karyawan`}
+      href={urlHalaman(module, "karyawan")}
       className="inline-flex w-fit items-center gap-2 rounded-xl border border-blue-500 bg-blue-500
         px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -39,7 +40,7 @@ export default function KaryawanDraftPage() {
     void muat();
   }, [muat]);
 
-  const buka = (kd: string) => router.push(`/dashboard/${module}/karyawan/draft/${kd}`);
+  const buka = (kd: string) => router.push(urlHalaman(module, "karyawan", "draft", kd));
 
   const baru = async () => {
     setMembuat(true);
@@ -93,7 +94,7 @@ export default function KaryawanDraftPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <Link
-            href={`/dashboard/${module}/karyawan`}
+            href={urlHalaman(module, "karyawan")}
             className="mb-2 inline-flex items-center gap-1 text-sm text-gray-500 transition
               hover:text-gray-700"
           >

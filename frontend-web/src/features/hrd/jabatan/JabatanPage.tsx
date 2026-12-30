@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -470,7 +471,7 @@ export default function JabatanPage() {
           Belum ada level jabatan yang aktif. Setiap jabatan harus memilih satu
           level, jadi{" "}
           <Link
-            href={`/dashboard/${slug}/level-jabatan`}
+            href={urlHalaman(slug, "level-jabatan")}
             className="font-medium underline">
             buat level jabatan
           </Link>{" "}

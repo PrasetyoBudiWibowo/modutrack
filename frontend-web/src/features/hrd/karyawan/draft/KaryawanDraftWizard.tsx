@@ -1,5 +1,6 @@
 "use client";
 
+import { urlHalaman } from "@/src/lib/rute";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -105,7 +106,7 @@ function Wizard({ draft }: { draft: DraftDetail }) {
 
   const aktif = Math.min(Math.max(s.langkah, 1), LANGKAH_TERAKHIR);
   const terkunci = s.status === "bentrok" || s.status === "selesai";
-  const keDaftar = `/dashboard/${module}/karyawan`;
+  const keDaftar = urlHalaman(module, "karyawan");
 
   const ke = (no: number) => {
     if (no < 1 || no > LANGKAH_TERAKHIR || no === aktif) return;
@@ -362,7 +363,7 @@ export default function KaryawanDraftWizard() {
 
   const kembali = (
     <Link
-      href={`/dashboard/${module}/karyawan/draft`}
+      href={urlHalaman(module, "karyawan", "draft")}
       className="mt-4 inline-block rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium
         text-gray-700 transition hover:bg-gray-100"
     >

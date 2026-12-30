@@ -44,7 +44,12 @@ class EnsureMenuPermission
             ->where('m.status_akses', 'AKTIF')
             ->where('md.status_module', 'AKTIF')
             ->where('md.url_module', '/dashboard/' . $module)
-            ->where('m.url_menu', '/dashboard/' . $module . '/' . $halaman)
+            // Bentuk baru '/<module>/<halaman>'. Bentuk lama dengan '/dashboard' masih diterima
+            // selama transisi; hapus setelah migrasi url_menu dijalankan.
+            ->whereIn('m.url_menu', [
+                '/' . $module . '/' . $halaman,
+                '/dashboard/' . $module . '/' . $halaman,
+            ])
             ->exists();
 
         if (!$ada) {
