@@ -13,6 +13,8 @@ import ModalRiwayatBlokir from "@/src/components/ui/user/modal/ModalRiwayatBloki
 import ModalEditUser from "@/src/components/ui/user/modal/ModalEditUser";
 import ModalCreateUser from "@/src/components/ui/user/modal/ModalCreateUser";
 import ModalResetPassword from "@/src/components/ui/user/modal/ModalResetPassword";
+import ModalPerpanjangAkun from "@/src/components/ui/user/modal/ModalPerpanjangAkun";
+import PanelPermintaanAkun from "@/src/components/ui/user/PanelPermintaanAkun";
 import {
   aktifkanUser,
   getManagedUsers,
@@ -27,6 +29,8 @@ const STATUS_OPTIONS = [
   { value: "NONAKTIF", label: "Nonaktif" },
   { value: "SUSPEND", label: "Suspend" },
   { value: "DIBLOKIR", label: "Diblokir" },
+  { value: "MENUNGGU", label: "Menunggu persetujuan" },
+  { value: "DITOLAK", label: "Ditolak" },
 ];
 
 export default function UsersPage() {
@@ -37,6 +41,9 @@ export default function UsersPage() {
   const [editTarget, setEditTarget] = useState<ManagedUser | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
+  const [perpanjangTarget, setPerpanjangTarget] = useState<ManagedUser | null>(null);
+  const [tab, setTab] = useState<"USER" | "PERMINTAAN">("USER");
+  const [jumlahMenunggu, setJumlahMenunggu] = useState(0);
 
   const [blokirTarget, setBlokirTarget] = useState<ManagedUser | null>(null);
   const [cabutTarget, setCabutTarget] = useState<ManagedUser | null>(null);
@@ -61,12 +68,8 @@ export default function UsersPage() {
   const filteredData = useMemo(
     () =>
       users.filter((u) => {
-        const matchSearch = u.user_name
-          .toLowerCase()
-          .includes(search.toLowerCase());
-        const matchStatus = filterStatus
-          ? getUserState(u) === filterStatus
-          : true;
+        const matchSearch = u.user_name.toLowerCase().includes(search.toLowerCase());
+        const matchStatus = filterStatus ? getUserState(u) === filterStatus : true;
         return matchSearch && matchStatus;
       }),
     [users, search, filterStatus],
@@ -90,9 +93,7 @@ export default function UsersPage() {
       if (!confirm.isConfirmed) return;
 
       try {
-        const result = aktifkan
-          ? await aktifkanUser(u.kd_user)
-          : await nonaktifkanUser(u.kd_user);
+        const result = aktifkan ? await aktifkanUser(u.kd_user) : await nonaktifkanUser(u.kd_user);
 
         if (!result.status) {
           Swal.fire({ icon: "error", title: "Gagal", text: result.message });
@@ -128,6 +129,7 @@ export default function UsersPage() {
         onRiwayat: setRiwayatTarget,
         onEdit: setEditTarget,
         onResetPassword: setResetTarget,
+        onPerpanjang: setPerpanjangTarget,
       }),
     [handleToggleStatus],
   );
@@ -160,18 +162,22 @@ export default function UsersPage() {
         />
       )}
 
-      {showCreate && (
-        <ModalCreateUser
-          onClose={() => setShowCreate(false)}
-          onSuccess={loadUsers}
-        />
-      )}
+      {showCreate && <ModalCreateUser onClose={() => setShowCreate(false)} onSuccess={loadUsers} />}
 
       {resetTarget && (
         <ModalResetPassword
           key={resetTarget.user_name}
           user={resetTarget}
           onClose={() => setResetTarget(null)}
+          onSuccess={loadUsers}
+        />
+      )}
+
+      {perpanjangTarget && (
+        <ModalPerpanjangAkun
+          key={perpanjangTarget.user_name}
+          user={perpanjangTarget}
+          onClose={() => setPerpanjangTarget(null)}
           onSuccess={loadUsers}
         />
       )}
@@ -188,43 +194,82 @@ export default function UsersPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Pengaturan User</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Tambah user, reset password, nonaktifkan, blokir, dan pantau status
-          user
+          Tambah user, reset password, nonaktifkan, blokir, dan pantau status user
         </p>
       </div>
 
-      <Toolbar
-        search={search}
-        setSearch={setSearch}
-        totalData={filteredData.length}
-        loading={loading}
-        onRefresh={loadUsers}>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-          <Plus size={18} />
-          <span>Tambah User</span>
-        </button>
+      <div className="flex gap-2 border-b border-gray-200">
+        {(
+          [
+            { value: "USER", label: "Daftar User" },
+            { value: "PERMINTAAN", label: "Permintaan Akun" },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            onClick={() => setTab(t.value)}
+            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2 text-sm
+            font-medium transition ${
+              tab === t.value
+                ? "border-blue-500 text-blue-600"
+                : "border-transparent text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            {t.label}
+            {t.value === "PERMINTAAN" && jumlahMenunggu > 0 && (
+              <span
+                className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-semibold
+                  text-yellow-800"
+              >
+                {jumlahMenunggu}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
-        <div className="min-w-[180px]">
-          <SearchSelect
-            id="filter-status-user"
-            options={STATUS_OPTIONS}
-            value={filterStatus}
-            onChange={(v) => setFilterStatus(v as "" | UserState)}
-            placeholder="Semua Status"
-          />
-        </div>
-      </Toolbar>
+      <div className={tab === "PERMINTAAN" ? "" : "hidden"}>
+        <PanelPermintaanAkun onChanged={loadUsers} onJumlahMenunggu={setJumlahMenunggu} />
+      </div>
 
-      <DataTable
-        columns={columns}
-        data={filteredData}
-        loading={loading}
-        title="Daftar User"
-        description="Kelola status akun user"
-      />
+      <div className={tab === "USER" ? "space-y-6" : "hidden"}>
+        <Toolbar
+          search={search}
+          setSearch={setSearch}
+          totalData={filteredData.length}
+          loading={loading}
+          onRefresh={loadUsers}
+        >
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
+              font-medium text-white transition hover:bg-blue-600"
+          >
+            <Plus size={18} />
+            <span>Tambah User</span>
+          </button>
+
+          <div className="min-w-[180px]">
+            <SearchSelect
+              id="filter-status-user"
+              options={STATUS_OPTIONS}
+              value={filterStatus}
+              onChange={(v) => setFilterStatus(v as "" | UserState)}
+              placeholder="Semua Status"
+            />
+          </div>
+        </Toolbar>
+
+        <DataTable
+          columns={columns}
+          data={filteredData}
+          loading={loading}
+          title="Daftar User"
+          description="Kelola status akun user"
+        />
+      </div>
     </div>
   );
 }

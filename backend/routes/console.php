@@ -17,3 +17,5 @@ Schedule::command('karyawan:sinkron')
     ->withoutOverlapping(30);
 
 Schedule::command('karyawan:bersihkan-draft')->dailyAt('01:30')->withoutOverlapping();
+
+Schedule::command('akun:kedaluwarsa')->dailyAt('00:10')->withoutOverlapping();

@@ -36,6 +36,7 @@ use App\Http\Controllers\API\ImportKaryawanController;
 use App\Http\Controllers\API\DashboardHrdController;
 use App\Http\Controllers\API\BerkasKaryawanController;
 use App\Http\Controllers\API\KaryawanKoreksiController;
+use App\Http\Controllers\API\UserPermintaanController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -55,7 +56,6 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
 
     Route::get('/check-session', [AuthController::class, 'checkSession']);
 
-    Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::post('/ganti-password', [PasswordUserController::class, 'updatePasswordSendiri'])->middleware('throttle:5,1');
@@ -111,6 +111,12 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/reset-password', [PasswordUserController::class, 'updatePasswordReset']);
         Route::get('/karyawan-tersedia', [UserBaruController::class, 'karyawanTersedia']);
         Route::get('/bukti', [UserBaruController::class, 'bukti']);
+        Route::get('/permintaan/opsi', [UserPermintaanController::class, 'opsi']);
+        Route::get('/permintaan', [UserPermintaanController::class, 'daftar']);
+        Route::post('/permintaan', [UserPermintaanController::class, 'buat']);
+        Route::post('/permintaan/setujui', [UserPermintaanController::class, 'setujui']);
+        Route::post('/permintaan/tolak', [UserPermintaanController::class, 'tolak']);
+        Route::post('/perpanjang', [UserPermintaanController::class, 'perpanjang']);
     });
 
     Route::prefix('pengaturan-keamanan')->middleware('level:1')->group(function () {
@@ -341,6 +347,15 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     Route::prefix('dashboard/hrd')->group(function () {
         Route::get('/ringkasan', [DashboardHrdController::class, 'ringkasan'])->middleware('izin:karyawan,lihat,hrd');
         Route::get('/masuk', [DashboardHrdController::class, 'masuk'])->middleware('izin:karyawan,lihat,hrd');
+    });
+
+    Route::prefix('akun')->group(function () {
+        Route::get('/permintaan', [UserPermintaanController::class, 'daftar'])->middleware('izin:akun,lihat,hrd');
+        Route::post('/permintaan', [UserPermintaanController::class, 'buat'])->middleware('izin:akun,insert,hrd');
+        Route::post('/buat', [UserBaruController::class, 'createUserBaru'])->middleware('izin:akun,insert,hrd');
+        Route::get('/karyawan-tersedia', [UserBaruController::class, 'karyawanTersedia'])->middleware('izin:akun,lihat,hrd');
+        Route::get('/permintaan/opsi', [UserPermintaanController::class, 'opsi'])->middleware('izin:akun,lihat,hrd');
+        Route::get('/levels', [UserManagementController::class, 'levels'])->middleware('izin:akun,lihat,hrd');
     });
 });
 

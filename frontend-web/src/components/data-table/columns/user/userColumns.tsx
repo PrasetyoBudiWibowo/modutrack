@@ -13,10 +13,17 @@ import {
   UserX,
   Pencil,
   FileText,
+  CalendarPlus,
 } from "lucide-react";
 import Swal from "sweetalert2";
 import type { ManagedUser } from "@/service/user/userManagementService";
-import { formatDateTime, getUserState, type UserState } from "@/src/lib/userStatus";
+import {
+  formatDateTime,
+  formatTanggal,
+  getUserState,
+  sisaHari,
+  type UserState,
+} from "@/src/lib/userStatus";
 import UserAvatar from "@/src/components/ui/common/UserAvatar";
 import AvatarKaryawan from "@/src/features/hrd/karyawan/AvatarKaryawan";
 import { bukaBuktiUser } from "@/service/user/userBaruService";
@@ -29,6 +36,7 @@ interface Props {
   onRiwayat: (item: ManagedUser) => void;
   onEdit: (item: ManagedUser) => void;
   onResetPassword: (item: ManagedUser) => void;
+  onPerpanjang: (item: ManagedUser) => void;
 }
 
 const BADGE: Record<UserState, { label: string; className: string }> = {
@@ -36,6 +44,8 @@ const BADGE: Record<UserState, { label: string; className: string }> = {
   NONAKTIF: { label: "Nonaktif", className: "bg-gray-100 text-gray-600" },
   SUSPEND: { label: "Suspend", className: "bg-amber-100 text-amber-700" },
   DIBLOKIR: { label: "Diblokir", className: "bg-red-100 text-red-700" },
+  MENUNGGU: { label: "Menunggu persetujuan", className: "bg-yellow-100 text-yellow-800" },
+  DITOLAK: { label: "Ditolak", className: "bg-red-100 text-red-700" },
 };
 
 export const userColumns = ({
@@ -45,6 +55,7 @@ export const userColumns = ({
   onRiwayat,
   onEdit,
   onResetPassword,
+  onPerpanjang,
 }: Props): ColumnDef<ManagedUser>[] => [
   {
     id: "no",
@@ -207,6 +218,20 @@ export const userColumns = ({
               s/d {formatDateTime(u.blokir_aktif.selesai_at)}
             </p>
           )}
+          {u.asal_akun === "MANUAL" && u.berlaku_sampai && (
+            <p
+              className={`mt-0.5 text-xs ${
+                (sisaHari(u.berlaku_sampai) ?? 0) < 0
+                  ? "text-red-500"
+                  : (sisaHari(u.berlaku_sampai) ?? 99) <= 7
+                    ? "text-amber-600"
+                    : "text-gray-400"
+              }`}
+            >
+              {(sisaHari(u.berlaku_sampai) ?? 0) < 0 ? "Kedaluwarsa " : "Berlaku s/d "}
+              {formatTanggal(u.berlaku_sampai)}
+            </p>
+          )}
         </div>
       );
     },
@@ -227,6 +252,9 @@ export const userColumns = ({
       const locked = u.is_self || u.is_super_admin;
       const blocked = state === "SUSPEND" || state === "DIBLOKIR";
       const karyawanKeluar = u.karyawan?.status_kerja === "KELUAR";
+      const belumDiputuskan = state === "MENUNGGU" || state === "DITOLAK";
+      const bisaPerpanjang =
+        u.asal_akun === "MANUAL" && (u.status_user === "ACTIVE" || u.status_user === "INACTIVE");
 
       return (
         <div className="flex items-center gap-1">
@@ -234,6 +262,10 @@ export const userColumns = ({
             <span className="flex items-center gap-1 px-2 text-xs text-gray-400">
               <ShieldCheck size={14} />
               {u.is_self ? "Akun Anda" : "Super Admin"}
+            </span>
+          ) : belumDiputuskan ? (
+            <span className="px-2 text-xs text-gray-400">
+              {state === "MENUNGGU" ? "Lihat tab Permintaan akun" : "Permintaan ditolak"}
             </span>
           ) : (
             <>
@@ -284,16 +316,27 @@ export const userColumns = ({
                   <Ban size={18} />
                 </button>
               )}
+              {bisaPerpanjang && (
+                <button
+                  onClick={() => onPerpanjang(u)}
+                  title="Perpanjang masa berlaku"
+                  className="rounded-lg p-1.5 text-purple-600 transition hover:bg-purple-50"
+                >
+                  <CalendarPlus size={18} />
+                </button>
+              )}
             </>
           )}
 
-          <button
-            onClick={() => onEdit(u)}
-            title="Edit user"
-            className="rounded-lg p-1.5 text-blue-500 transition hover:bg-blue-50"
-          >
-            <Pencil size={18} />
-          </button>
+          {!belumDiputuskan && (
+            <button
+              onClick={() => onEdit(u)}
+              title="Edit user"
+              className="rounded-lg p-1.5 text-blue-500 transition hover:bg-blue-50"
+            >
+              <Pencil size={18} />
+            </button>
+          )}
 
           <button
             onClick={() => onRiwayat(u)}

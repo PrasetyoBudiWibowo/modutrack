@@ -21,6 +21,7 @@ export type ManagedUser = {
   foto_url: string | null;
   foto_karyawan_url: string | null;
   asal_akun: "KARYAWAN" | "MANUAL";
+  berlaku_sampai: string | null;
   karyawan: {
     kd_karyawan: string;
     nomor_induk: string;

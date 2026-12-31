@@ -15,6 +15,7 @@ const PAGE_LABELS: Record<string, string> = {
   jabatan: "Jabatan",
   divisi: "Divisi",
   perusahaan: "Perusahaan & Cabang",
+  akun: "Akun",
 };
 
 export default function HrdLayout({ children }: { children: ReactNode }) {
@@ -31,7 +32,8 @@ export default function HrdLayout({ children }: { children: ReactNode }) {
       <nav className="flex items-center gap-1 text-sm text-gray-500">
         <Link
           href={urlBerandaModule(MODULE_SLUG)}
-          className="inline-flex items-center gap-1 transition hover:text-gray-800">
+          className="inline-flex items-center gap-1 transition hover:text-gray-800"
+        >
           <Home size={14} />
           <span>HRD</span>
         </Link>

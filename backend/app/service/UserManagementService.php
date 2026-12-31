@@ -131,6 +131,7 @@ class UserManagementService
                 'foto_url' => $this->photoUrl($u->img_user, $u->format_img_user),
                 'foto_karyawan_url' => $k ? ($fotoKaryawan[$k->kd_karyawan] ?? null) : null,
                 'asal_akun' => $u->asal_akun,
+                'berlaku_sampai' => $u->berlaku_sampai,
                 'karyawan'  => $k ? [
                     'kd_karyawan'  => $k->kd_karyawan,
                     'nomor_induk'  => $k->nomor_induk,
@@ -156,6 +157,26 @@ class UserManagementService
             if ($error = $this->guardTarget($target, $actor)) {
                 DB::rollBack();
                 return $error;
+            }
+
+            if (in_array($target->status_user, ['MENUNGGU', 'DITOLAK'], true)) {
+                DB::rollBack();
+
+                return [
+                    'status'  => false,
+                    'code'    => 422,
+                    'message' => 'Akun ini belum disetujui atau sudah ditolak. Gunakan menu Permintaan akun',
+                ];
+            }
+
+            if ($aktif && $target->berlaku_sampai && $target->berlaku_sampai < now('Asia/Jakarta')->toDateString()) {
+                DB::rollBack();
+
+                return [
+                    'status'  => false,
+                    'code'    => 422,
+                    'message' => 'Masa berlaku akun sudah lewat. Gunakan Perpanjang untuk mengaktifkannya kembali',
+                ];
             }
 
             if ($aktif) {

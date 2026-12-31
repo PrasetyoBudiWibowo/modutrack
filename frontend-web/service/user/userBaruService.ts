@@ -1,4 +1,5 @@
 import api from "@/service/api";
+import type { BasisPermintaan } from "@/service/user/userPermintaanService";
 
 export type AsalAkun = "KARYAWAN" | "MANUAL";
 
@@ -29,7 +30,11 @@ export type KaryawanTersedia = {
   saran_user_name: string;
 };
 
-export const createUserBaru = async (data: UserBaruInput, bukti: File | null) => {
+export const createUserBaru = async (
+  data: UserBaruInput,
+  bukti: File | null,
+  basis: BasisPermintaan = "user-management",
+) => {
   const form = new FormData();
   form.append("asal_akun", data.asal_akun);
   form.append("user_name", data.user_name);
@@ -42,14 +47,20 @@ export const createUserBaru = async (data: UserBaruInput, bukti: File | null) =>
   if (data.email) form.append("email", data.email);
   if (data.password) form.append("password", data.password);
 
-  const res = await api.post("/user-management/buat", form, {
+  const res = await api.post(`/${basis}/buat`, form, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data;
 };
 
-export const getKaryawanTersedia = async () => {
-  const res = await api.get("/user-management/karyawan-tersedia");
+export const getKaryawanTersedia = async (basis: BasisPermintaan = "user-management") => {
+  const res = await api.get(`/${basis}/karyawan-tersedia`);
+  return res.data;
+};
+
+/** Daftar level user untuk formulir tambah user (super admin lewat user-management, HRD lewat akun). */
+export const getLevelAkun = async (basis: BasisPermintaan = "user-management") => {
+  const res = await api.get(`/${basis}/levels`);
   return res.data;
 };
 
