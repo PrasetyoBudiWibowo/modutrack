@@ -88,6 +88,7 @@ class MenuService
                 'icon_menu'     => $data['icon_menu'] ?? null,
                 'url_menu'      => $isParent ? null : ($data['url_menu'] ?? null),
                 'urutan'        => $data['urutan'] ?? 0,
+                'platform'      => $data['platform'] ?? 'KEDUANYA',
                 'status_akses'  => 'AKTIF',
                 'tgl_input'     => $now->toDateString(),
                 'bln_input'     => $now->format('m'),
@@ -97,6 +98,7 @@ class MenuService
                 'alamat_device' => request()->ip(),
                 'type_device'   => $deviceType,
                 'device'        => $device,
+
             ]);
 
             DB::commit();
@@ -199,11 +201,12 @@ class MenuService
 
             // Aturan 1: kd_module tidak ikut diubah
             $menu->update([
-                'parent_menu' => $parentId,
-                'nama_menu'   => strtoupper(strip_tags($data['nama_menu'])),
-                'icon_menu'   => $data['icon_menu'] ?? null,
-                'url_menu'    => $isParent ? null : ($data['url_menu'] ?? null),
-                'urutan'      => $data['urutan'] ?? 0,
+                'parent_menu'   => $parentId,
+                'nama_menu'     => strtoupper(strip_tags($data['nama_menu'])),
+                'icon_menu'     => $data['icon_menu'] ?? null,
+                'url_menu'      => $isParent ? null : ($data['url_menu'] ?? null),
+                'urutan'        => $data['urutan'] ?? 0,
+                'platform'      => $data['platform'] ?? $menu->platform,
             ]);
 
             DB::commit();

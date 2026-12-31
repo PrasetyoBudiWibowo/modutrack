@@ -18,8 +18,10 @@ import {
   type TipePerusahaan,
 } from "@/service/hrd/tipePerusahaanService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 export default function TipePerusahaanPage() {
+  const izin = useIzinHalaman();
   const [items, setItems] = useState<TipePerusahaan[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -97,8 +99,14 @@ export default function TipePerusahaanPage() {
   );
 
   const columns = useMemo(
-    () => tipePerusahaanColumns({ onEdit: setUbah, onToggle: handleToggle }),
-    [handleToggle],
+    () =>
+      tipePerusahaanColumns({
+        onEdit: setUbah,
+        onToggle: handleToggle,
+        bisaEdit: izin.edit,
+        bisaHapus: izin.hapus,
+      }),
+    [handleToggle, izin.edit, izin.hapus],
   );
 
   const kosong = !loading && items.length === 0;
@@ -140,12 +148,14 @@ export default function TipePerusahaanPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setBuat(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-            <Plus size={18} />
-            <span>Tambah Tipe</span>
-          </button>
+          {izin.insert && (
+            <button
+              onClick={() => setBuat(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+              <Plus size={18} />
+              <span>Tambah Tipe</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -156,12 +166,18 @@ export default function TipePerusahaanPage() {
             Tipe adalah nama untuk setiap tingkat struktur Anda. Buat tipe
             pertama sebelum membuat perusahaan atau cabang.
           </p>
-          <button
-            onClick={() => setBuat(true)}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-            <Plus size={18} />
-            <span>Buat Tipe Pertama</span>
-          </button>
+          {izin.insert ? (
+            <button
+              onClick={() => setBuat(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+              <Plus size={18} />
+              <span>Buat Tipe Pertama</span>
+            </button>
+          ) : izin.siap ? (
+            <p className="mt-4 text-sm text-gray-500">
+              Anda tidak punya izin menambah tipe. Hubungi admin untuk membuatnya.
+            </p>
+          ) : null}
         </div>
       )}
 

@@ -12,6 +12,7 @@ import { unggahFotoKaryawan } from "@/service/hrd/karyawanDokumenService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { formatTanggal } from "@/src/lib/format";
 import AvatarKaryawan from "../AvatarKaryawan";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 import { useMuat } from "./useMuat";
 import { BadgeKecil, PanelGalat, PanelMemuat, STATUS_KERJA } from "./komponenDetail";
 import TabRingkasan from "./TabRingkasan";
@@ -41,6 +42,7 @@ export default function KaryawanDetailPage() {
   const inputFoto = useRef<HTMLInputElement>(null);
   const [mengunggahFoto, setMengunggahFoto] = useState(false);
   const [dialog, setDialog] = useState<"keluar" | "status" | null>(null);
+  const izin = useIzinHalaman();
 
   const detail = useMuat(() => getDetailKaryawan(kd), kd, "Data karyawan gagal dimuat");
   const foto = useMuat(() => getFotoKaryawan(kd), kd, "Foto gagal dimuat");
@@ -121,7 +123,8 @@ export default function KaryawanDetailPage() {
         <div className="relative shrink-0 self-start sm:self-auto">
           <AvatarKaryawan url={foto.data?.data?.url_kecil} nama={u.nama_lengkap} ukuran={96} />
 
-          <button
+          {izin.edit && (
+<button
             type="button"
             title="Ganti foto"
             aria-label="Ganti foto"
@@ -137,6 +140,7 @@ export default function KaryawanDetailPage() {
               <Camera size={15} />
             )}
           </button>
+)}
 
           <input
             ref={inputFoto}
@@ -161,7 +165,8 @@ export default function KaryawanDetailPage() {
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
-          <button
+          {izin.edit && (
+<button
             type="button"
             onClick={() => setDialog("status")}
             className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 px-3 py-2
@@ -169,8 +174,9 @@ export default function KaryawanDetailPage() {
           >
             <UserCog size={15} /> {sudahKeluar ? "Aktifkan kembali" : "Ubah status kerja"}
           </button>
+)}
 
-          {!sudahKeluar && (
+          {izin.hapus && !sudahKeluar && (
             <button
               type="button"
               onClick={() => setDialog("keluar")}

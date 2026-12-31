@@ -37,6 +37,7 @@ use App\Http\Controllers\API\DashboardHrdController;
 use App\Http\Controllers\API\BerkasKaryawanController;
 use App\Http\Controllers\API\KaryawanKoreksiController;
 use App\Http\Controllers\API\UserPermintaanController;
+use App\Http\Controllers\API\AksesPlatformController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -117,6 +118,7 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
         Route::post('/permintaan/setujui', [UserPermintaanController::class, 'setujui']);
         Route::post('/permintaan/tolak', [UserPermintaanController::class, 'tolak']);
         Route::post('/perpanjang', [UserPermintaanController::class, 'perpanjang']);
+        Route::post('/platform', [AksesPlatformController::class, 'ubah']);
     });
 
     Route::prefix('pengaturan-keamanan')->middleware('level:1')->group(function () {

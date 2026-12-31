@@ -15,6 +15,7 @@ import ModalCreateUser from "@/src/components/ui/user/modal/ModalCreateUser";
 import ModalResetPassword from "@/src/components/ui/user/modal/ModalResetPassword";
 import ModalPerpanjangAkun from "@/src/components/ui/user/modal/ModalPerpanjangAkun";
 import PanelPermintaanAkun from "@/src/components/ui/user/PanelPermintaanAkun";
+import ModalAksesPlatform from "@/src/components/ui/user/modal/ModalAksesPlatform";
 import {
   aktifkanUser,
   getManagedUsers,
@@ -42,6 +43,7 @@ export default function UsersPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
   const [perpanjangTarget, setPerpanjangTarget] = useState<ManagedUser | null>(null);
+  const [platformTarget, setPlatformTarget] = useState<ManagedUser | null>(null);
   const [tab, setTab] = useState<"USER" | "PERMINTAAN">("USER");
   const [jumlahMenunggu, setJumlahMenunggu] = useState(0);
 
@@ -130,6 +132,7 @@ export default function UsersPage() {
         onEdit: setEditTarget,
         onResetPassword: setResetTarget,
         onPerpanjang: setPerpanjangTarget,
+        onPlatform: setPlatformTarget,
       }),
     [handleToggleStatus],
   );
@@ -178,6 +181,15 @@ export default function UsersPage() {
           key={perpanjangTarget.user_name}
           user={perpanjangTarget}
           onClose={() => setPerpanjangTarget(null)}
+          onSuccess={loadUsers}
+        />
+      )}
+
+      {platformTarget && (
+        <ModalAksesPlatform
+          key={platformTarget.user_name}
+          user={platformTarget}
+          onClose={() => setPlatformTarget(null)}
           onSuccess={loadUsers}
         />
       )}

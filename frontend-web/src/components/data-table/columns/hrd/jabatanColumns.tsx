@@ -22,6 +22,9 @@ interface Props {
   onPindah: (item: Jabatan) => void;
   onStatus: (item: Jabatan) => void;
   onRiwayat: (item: Jabatan) => void;
+  bisaInsert?: boolean;
+  bisaEdit?: boolean;
+  bisaHapus?: boolean;
 }
 
 const headerUrut = (label: string) =>
@@ -58,6 +61,9 @@ export const jabatanColumns = ({
   onPindah,
   onStatus,
   onRiwayat,
+  bisaInsert = true,
+  bisaEdit = true,
+  bisaHapus = true,
 }: Props): ColumnDef<Jabatan>[] => [
   {
     id: "no",
@@ -180,7 +186,7 @@ export const jabatanColumns = ({
 
       return (
         <div className="flex items-center gap-1">
-          {aktif && (
+          {aktif && bisaInsert && (
             <button
               onClick={() => onTambahBawahan(d)}
               title="Tambah bawahan"
@@ -196,14 +202,16 @@ export const jabatanColumns = ({
             <ListTree size={16} />
           </button>
 
-          <button
-            onClick={() => onEdit(d)}
-            title="Ubah"
-            className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
-            <Pencil size={16} />
-          </button>
+          {bisaEdit && (
+            <button
+              onClick={() => onEdit(d)}
+              title="Ubah"
+              className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
+              <Pencil size={16} />
+            </button>
+          )}
 
-          {aktif && (
+          {aktif && bisaEdit && (
             <button
               onClick={() => onPindah(d)}
               title="Pindah atasan"
@@ -212,16 +220,18 @@ export const jabatanColumns = ({
             </button>
           )}
 
-          <button
-            onClick={() => onStatus(d)}
-            title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
-            className={`${iconBtn} ${
-              aktif
-                ? "text-red-500 hover:bg-red-50"
-                : "text-green-600 hover:bg-green-50"
-            }`}>
-            {aktif ? <PowerOff size={16} /> : <Power size={16} />}
-          </button>
+          {bisaHapus && (
+            <button
+              onClick={() => onStatus(d)}
+              title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
+              className={`${iconBtn} ${
+                aktif
+                  ? "text-red-500 hover:bg-red-50"
+                  : "text-green-600 hover:bg-green-50"
+              }`}>
+              {aktif ? <PowerOff size={16} /> : <Power size={16} />}
+            </button>
+          )}
 
           <button
             onClick={() => onRiwayat(d)}

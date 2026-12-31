@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper\PlatformAkses;
 use App\Service\KebijakanPasswordService;
 use App\Service\SesiService;
 use Closure;
@@ -21,6 +22,13 @@ class EnsureSessionActive
         private KebijakanPasswordService $kebijakanPassword,
     ) {}
 
+    private function akhiriSesiIni($token): void
+    {
+        if ($token && method_exists($token, 'delete')) {
+            $token->delete();
+        }
+    }
+
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
@@ -38,14 +46,27 @@ class EnsureSessionActive
             ], 401);
         }
 
-        $token      = $user->currentAccessToken();
+        $token    = $user->currentAccessToken();
+        $platform = PlatformAkses::dariToken($token);
+
+        if (($user->{PlatformAkses::kolomLogin($platform)} ?? 'YA') === 'TIDAK') {
+            $this->akhiriSesiIni($token);
+
+            return response()->json([
+                'status'  => false,
+                'message' => 'Akses ' . PlatformAkses::label($platform) . ' untuk akun Anda telah dinonaktifkan',
+            ], 401);
+        }
+
         $statusSesi = $this->sesiService->getStatusSesi($user, $token);
 
         if (!$statusSesi['valid']) {
-            $user->tokens()->delete();
+            $this->akhiriSesiIni($token);
 
             return response()->json(['status' => false, 'message' => $statusSesi['message']], 401);
         }
+
+        $request->attributes->set('platform', $platform);
 
         $wajibGanti         = $user->wajib_ganti_password === 'YA';
         $passwordKadaluarsa = $this->kebijakanPassword->cekPasswordKadaluarsa($user);

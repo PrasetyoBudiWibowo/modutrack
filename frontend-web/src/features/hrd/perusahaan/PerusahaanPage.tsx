@@ -34,8 +34,10 @@ import {
   type Perusahaan,
 } from "@/service/hrd/perusahaanService";
 import { useMyModuleStore } from "@/src/store/akses/myModuleSlice";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 export default function PerusahaanPage() {
+  const izin = useIzinHalaman();
   const { module: slug } = useParams<{ module: string }>();
   const {
     isSuperAdmin,
@@ -187,7 +189,7 @@ export default function PerusahaanPage() {
             </div>
 
             <div className="flex items-center gap-1">
-              {aktif && (
+              {aktif && izin.insert && (
                 <button
                   onClick={() => setBuat({ induk: p })}
                   title="Tambah cabang di bawah ini"
@@ -196,7 +198,7 @@ export default function PerusahaanPage() {
                 </button>
               )}
 
-              {bolehKelola && (
+              {bolehKelola && izin.edit && (
                 <button
                   onClick={() => setUbah(p)}
                   title="Ubah"
@@ -205,7 +207,7 @@ export default function PerusahaanPage() {
                 </button>
               )}
 
-              {!akar && (
+              {!akar && izin.edit && (
                 <button
                   onClick={() => setPindah(p)}
                   title="Pindahkan"
@@ -214,7 +216,7 @@ export default function PerusahaanPage() {
                 </button>
               )}
 
-              {bolehKelola && (
+              {bolehKelola && izin.hapus && (
                 <button
                   onClick={() => setStatus({ item: p, aktif: !aktif })}
                   title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
@@ -223,7 +225,7 @@ export default function PerusahaanPage() {
                 </button>
               )}
 
-              {bolehKelola && (
+              {isSuperAdmin && (
                 <button
                   onClick={() => setHapus(p)}
                   title="Hapus"

@@ -29,8 +29,10 @@ import {
   type Divisi,
   type OpsiPerusahaan,
 } from "@/service/hrd/divisiService";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 export default function DivisiPage() {
+  const izin = useIzinHalaman();
   const [items, setItems] = useState<Divisi[]>([]);
   const [perusahaan, setPerusahaan] = useState<OpsiPerusahaan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,7 +176,7 @@ export default function DivisiPage() {
             </div>
 
             <div className="flex items-center gap-1">
-              {aktif && (
+              {aktif && izin.insert && (
                 <button
                   onClick={() => setBuat({ induk: d })}
                   title="Tambah sub-divisi"
@@ -183,14 +185,16 @@ export default function DivisiPage() {
                 </button>
               )}
 
-              <button
-                onClick={() => setUbah(d)}
-                title="Ubah"
-                className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
-                <Pencil size={16} />
-              </button>
+              {izin.edit && (
+                <button
+                  onClick={() => setUbah(d)}
+                  title="Ubah"
+                  className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
+                  <Pencil size={16} />
+                </button>
+              )}
 
-              {aktif && (
+              {aktif && izin.edit && (
                 <button
                   onClick={() => setPindah(d)}
                   title="Pindahkan"
@@ -199,12 +203,14 @@ export default function DivisiPage() {
                 </button>
               )}
 
-              <button
-                onClick={() => setStatus({ item: d, aktif: !aktif })}
-                title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
-                className={`${iconBtn} ${aktif ? "text-red-500 hover:bg-red-50" : "text-green-600 hover:bg-green-50"}`}>
-                {aktif ? <PowerOff size={16} /> : <Power size={16} />}
-              </button>
+              {izin.hapus && (
+                <button
+                  onClick={() => setStatus({ item: d, aktif: !aktif })}
+                  title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
+                  className={`${iconBtn} ${aktif ? "text-red-500 hover:bg-red-50" : "text-green-600 hover:bg-green-50"}`}>
+                  {aktif ? <PowerOff size={16} /> : <Power size={16} />}
+                </button>
+              )}
 
               <button
                 onClick={() => setRiwayat(d)}
@@ -327,26 +333,32 @@ export default function DivisiPage() {
 
           {perusahaan.length > 0 && (
             <>
-              <button
-                onClick={() => setExportJenis("excel")}
-                className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">
-                <FileSpreadsheet size={16} className="text-green-600" />
-                <span>Excel</span>
-              </button>
+              {izin.export && (
+                <>
+                  <button
+                    onClick={() => setExportJenis("excel")}
+                    className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">
+                    <FileSpreadsheet size={16} className="text-green-600" />
+                    <span>Excel</span>
+                  </button>
 
-              <button
-                onClick={() => setExportJenis("pdf")}
-                className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50">
-                <FileText size={16} className="text-red-500" />
-                <span>PDF</span>
-              </button>
+                  <button
+                    onClick={() => setExportJenis("pdf")}
+                    className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50">
+                    <FileText size={16} className="text-red-500" />
+                    <span>PDF</span>
+                  </button>
+                </>
+              )}
 
-              <button
-                onClick={() => setBuat({ induk: null })}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-                <Plus size={18} />
-                <span>Tambah Divisi</span>
-              </button>
+              {izin.insert && (
+                <button
+                  onClick={() => setBuat({ induk: null })}
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+                  <Plus size={18} />
+                  <span>Tambah Divisi</span>
+                </button>
+              )}
             </>
           )}
         </div>

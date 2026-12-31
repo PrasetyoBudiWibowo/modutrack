@@ -22,6 +22,8 @@ export type ManagedUser = {
   foto_karyawan_url: string | null;
   asal_akun: "KARYAWAN" | "MANUAL";
   berlaku_sampai: string | null;
+  boleh_login_web: "YA" | "TIDAK";
+  boleh_login_android: "YA" | "TIDAK";
   karyawan: {
     kd_karyawan: string;
     nomor_induk: string;
@@ -121,6 +123,19 @@ export const updateUser = async (kd_user: string, data: UpdateUserInput) => {
 
   const res = await api.post("/user-management/update", form, {
     headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+};
+
+export const ubahAksesPlatformUser = async (
+  kd_user: string,
+  bolehWeb: boolean,
+  bolehAndroid: boolean,
+) => {
+  const res = await api.post("/user-management/platform", {
+    kd_user,
+    boleh_login_web: bolehWeb,
+    boleh_login_android: bolehAndroid,
   });
   return res.data;
 };

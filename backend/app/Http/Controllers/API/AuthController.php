@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Helper\AppLogger;
+use App\Helper\PlatformAkses;
 use App\Http\Controllers\Controller;
 use App\Service\AuthService;
 use Illuminate\Http\Request;
@@ -34,7 +35,16 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            $hasilLogin = $this->authService->login($validator->validated(), $request->ip());
+            $platform = PlatformAkses::dariHeader($request->header('X-Platform'));
+
+            if ($platform === null) {
+                return response()->json([
+                    'status'  => 'fail',
+                    'message' => 'Platform tidak dikenal',
+                ], 422);
+            }
+
+            $hasilLogin = $this->authService->login($validator->validated(), $request->ip(), $platform);
 
             if (!$hasilLogin['status']) {
                 return response()->json([
@@ -44,10 +54,11 @@ class AuthController extends Controller
             }
 
             return response()->json([
-                'status'  => 'success',
-                'message' => 'Login berhasil',
-                'token'   => $hasilLogin['token'],
-                'user'    => $hasilLogin['data'],
+                'status'   => 'success',
+                'message'  => 'Login berhasil',
+                'token'    => $hasilLogin['token'],
+                'platform' => $hasilLogin['platform'],
+                'user'     => $hasilLogin['data'],
             ]);
         } catch (\Throwable $e) {
             $log->error('VALIDASI LOGIN GAGAL: ' . $e->getMessage());

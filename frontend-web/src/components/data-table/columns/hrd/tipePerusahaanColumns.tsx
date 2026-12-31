@@ -14,11 +14,15 @@ import type { TipePerusahaan } from "@/service/hrd/tipePerusahaanService";
 interface Props {
   onEdit: (item: TipePerusahaan) => void;
   onToggle: (item: TipePerusahaan) => void;
+  bisaEdit?: boolean;
+  bisaHapus?: boolean;
 }
 
 export const tipePerusahaanColumns = ({
   onEdit,
   onToggle,
+  bisaEdit = true,
+  bisaHapus = true,
 }: Props): ColumnDef<TipePerusahaan>[] => [
   {
     id: "no",
@@ -82,26 +86,30 @@ export const tipePerusahaanColumns = ({
     header: "Aksi",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
-        <button
-          onClick={() => onEdit(row.original)}
-          title="Ubah"
-          className="rounded-lg p-1.5 text-blue-500 transition hover:bg-blue-50">
-          <Pencil size={16} />
-        </button>
-        <button
-          onClick={() => onToggle(row.original)}
-          title={row.original.status === "AKTIF" ? "Nonaktifkan" : "Aktifkan"}
-          className={`rounded-lg p-1.5 transition ${
-            row.original.status === "AKTIF"
-              ? "text-green-500 hover:bg-green-50"
-              : "text-gray-400 hover:bg-gray-50"
-          }`}>
-          {row.original.status === "AKTIF" ? (
-            <ToggleRight size={20} />
-          ) : (
-            <ToggleLeft size={20} />
-          )}
-        </button>
+        {bisaEdit && (
+          <button
+            onClick={() => onEdit(row.original)}
+            title="Ubah"
+            className="rounded-lg p-1.5 text-blue-500 transition hover:bg-blue-50">
+            <Pencil size={16} />
+          </button>
+        )}
+        {bisaHapus && (
+          <button
+            onClick={() => onToggle(row.original)}
+            title={row.original.status === "AKTIF" ? "Nonaktifkan" : "Aktifkan"}
+            className={`rounded-lg p-1.5 transition ${
+              row.original.status === "AKTIF"
+                ? "text-green-500 hover:bg-green-50"
+                : "text-gray-400 hover:bg-gray-50"
+            }`}>
+            {row.original.status === "AKTIF" ? (
+              <ToggleRight size={20} />
+            ) : (
+              <ToggleLeft size={20} />
+            )}
+          </button>
+        )}
       </div>
     ),
   },

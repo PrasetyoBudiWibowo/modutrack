@@ -35,7 +35,11 @@ class ModuleController extends Controller
 
     public function getModuleMenus(Request $request, string $slug)
     {
-        $result = $this->moduleService->getModuleMenusBySlug($slug, $request->user());
+        $result = $this->moduleService->getModuleMenusBySlug(
+            $slug,
+            $request->user(),
+            (string) $request->attributes->get('platform', 'web'),
+        );
 
         if ($result['code'] !== 200) {
             return response()->json([

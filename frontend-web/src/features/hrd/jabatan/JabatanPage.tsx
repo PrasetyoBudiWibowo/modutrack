@@ -42,6 +42,7 @@ import {
   type OpsiLevel,
   type OpsiPerusahaan,
 } from "@/service/hrd/jabatanService";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 type Tampilan = "tabel" | "pohon";
 
@@ -71,7 +72,8 @@ export default function JabatanPage() {
   } | null>(null);
   const [riwayat, setRiwayat] = useState<Jabatan | null>(null);
 
-  const { isSuperAdmin, fetchMyModules } = useMyModuleStore();
+  const { fetchMyModules } = useMyModuleStore();
+  const izin = useIzinHalaman();
   const [eksporJenis, setEksporJenis] = useState<"excel" | "pdf" | null>(null);
 
   const load = useCallback(async () => {
@@ -279,7 +281,7 @@ export default function JabatanPage() {
             </div>
 
             <div className="flex items-center gap-1">
-              {aktif && (
+              {aktif && izin.insert && (
                 <button
                   onClick={() => setBuat({ induk: d })}
                   title="Tambah bawahan"
@@ -295,14 +297,16 @@ export default function JabatanPage() {
                 <ListTree size={16} />
               </button>
 
-              <button
-                onClick={() => setUbah(d)}
-                title="Ubah"
-                className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
-                <Pencil size={16} />
-              </button>
+              {izin.edit && (
+                <button
+                  onClick={() => setUbah(d)}
+                  title="Ubah"
+                  className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
+                  <Pencil size={16} />
+                </button>
+              )}
 
-              {aktif && (
+              {aktif && izin.edit && (
                 <button
                   onClick={() => setPindah(d)}
                   title="Pindah atasan"
@@ -311,12 +315,14 @@ export default function JabatanPage() {
                 </button>
               )}
 
-              <button
-                onClick={() => setStatus({ item: d, aktif: !aktif })}
-                title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
-                className={`${iconBtn} ${aktif ? "text-red-500 hover:bg-red-50" : "text-green-600 hover:bg-green-50"}`}>
-                {aktif ? <PowerOff size={16} /> : <Power size={16} />}
-              </button>
+              {izin.hapus && (
+                <button
+                  onClick={() => setStatus({ item: d, aktif: !aktif })}
+                  title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
+                  className={`${iconBtn} ${aktif ? "text-red-500 hover:bg-red-50" : "text-green-600 hover:bg-green-50"}`}>
+                  {aktif ? <PowerOff size={16} /> : <Power size={16} />}
+                </button>
+              )}
 
               <button
                 onClick={() => setRiwayat(d)}
@@ -341,8 +347,11 @@ export default function JabatanPage() {
         onPindah: setPindah,
         onStatus: (d) => setStatus({ item: d, aktif: d.status !== "AKTIF" }),
         onRiwayat: setRiwayat,
+        bisaInsert: izin.insert,
+        bisaEdit: izin.edit,
+        bisaHapus: izin.hapus,
       }),
-    [],
+    [izin.insert, izin.edit, izin.hapus],
   );
 
   const modal = (
@@ -440,7 +449,7 @@ export default function JabatanPage() {
       {modal}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {isSuperAdmin && items.length > 0 && (
+        {izin.export && items.length > 0 && (
           <>
             <button
               onClick={() => setEksporJenis("excel")}
@@ -457,7 +466,7 @@ export default function JabatanPage() {
           </>
         )}
 
-        {bisaTambah && (
+        {izin.insert && bisaTambah && (
           <button
             onClick={() => setBuat({ induk: null })}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">

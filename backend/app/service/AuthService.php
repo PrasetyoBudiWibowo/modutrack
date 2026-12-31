@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Helper\AppLogger;
+use App\Helper\PlatformAkses;
 use App\Models\tbl_history_login;
 use App\Models\tbl_user;
 use App\Service\Concerns\GeneratesAuditData;
@@ -60,12 +61,12 @@ class AuthService
         return $historyLogin;
     }
 
-    public function login(array $data, string $alamatIp): array
+    public function login(array $data, string $alamatIp, string $platform = PlatformAkses::WEB): array
     {
         $log = AppLogger::getLogger('LOGIN');
 
         try {
-            $log->info("<=== MULAI PROSES LOGIN =====>");
+            $log->info("<=== MULAI PROSES LOGIN (PLATFORM: " . strtoupper($platform) . ") =====>");
 
             $statusKunci = $this->percobaanLogin->getStatusKunciLogin($data['user_name'], $alamatIp);
 
@@ -110,6 +111,18 @@ class AuthService
                 ];
             }
 
+            if (($user->{PlatformAkses::kolomLogin($platform)} ?? 'YA') === 'TIDAK') {
+                $log->warning('LOGIN DITOLAK (PLATFORM TIDAK DIIZINKAN): ' . $user->user_name . ' | ' . strtoupper($platform));
+
+                return [
+                    'status'  => false,
+                    'code'    => 403,
+                    'message' => 'Akun Anda tidak diizinkan login melalui ' . PlatformAkses::label($platform) . '. Hubungi administrator.',
+                ];
+            }
+
+            $log->info('<=== LOLOS LANGKAH CEK (PLATFORM DIIZINKAN) =====>');
+
             DB::beginTransaction();
 
             $historyLogin = $this->createHistoryLogin($user);
@@ -125,14 +138,15 @@ class AuthService
 
             $passwordKadaluarsa = $this->kebijakanPassword->cekPasswordKadaluarsa($user);
 
-            $tokenLogin = $this->sesiService->createTokenSesi($user);
+            $tokenLogin = $this->sesiService->createTokenSesi($user, $platform);
 
             $log->info("=== BERHASIL LOGIN === " . $user->user_name);
 
             return [
-                'status' => true,
-                'token'  => $tokenLogin,
-                'data'   => [
+                'status'   => true,
+                'token'    => $tokenLogin,
+                'platform' => $platform,
+                'data'     => [
                     'user_name'            => $user->user_name,
                     'level_user_id'        => $user->level_user_id,
                     'img_user'             => $user->img_user,
@@ -156,7 +170,10 @@ class AuthService
         $statusSesi = $this->sesiService->getStatusSesi($user, $token);
 
         if (!$statusSesi['valid']) {
-            $user->tokens()->delete();
+            // Hanya sesi di platform ini yang diakhiri
+            if ($token && method_exists($token, 'delete')) {
+                $token->delete();
+            }
 
             $hasil = ['status' => false, 'code' => 401, 'message' => $statusSesi['message']];
 
@@ -178,6 +195,7 @@ class AuthService
                 'wajib_ganti_password' => $user->wajib_ganti_password === 'YA' || $passwordKadaluarsa,
                 'password_kadaluarsa'  => $passwordKadaluarsa,
                 'tidak_aktif_detik'    => $statusSesi['tidak_aktif_detik'],
+                'platform'             => PlatformAkses::dariToken($token),
             ],
         ];
 
@@ -189,8 +207,14 @@ class AuthService
         $log = AppLogger::getLogger('LOGOUT');
 
         try {
-            $user->tokens()->delete();
-            $log->info("=== BERHASIL LOGOUT === " . $user->user_name);
+            $token = $user->currentAccessToken();
+
+            // Keluar dari satu platform tidak memutus sesi platform lain
+            if ($token && method_exists($token, 'delete')) {
+                $token->delete();
+            }
+
+            $log->info("=== BERHASIL LOGOUT === " . $user->user_name . ' | ' . strtoupper(PlatformAkses::dariToken($token)));
 
             return ['status' => true, 'message' => 'Logout berhasil'];
         } catch (\Throwable $e) {

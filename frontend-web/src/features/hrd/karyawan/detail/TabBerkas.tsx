@@ -23,6 +23,7 @@ import { formatUkuran } from "@/service/hrd/karyawanBerkasService";
 import { berkasDefault } from "@/src/lib/berkasDefault";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { formatTanggal, todayLocal } from "@/src/lib/format";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 import { useMuat } from "./useMuat";
 import { BadgeKecil, Kartu, Kosong, PanelGalat, PanelMemuat } from "./komponenDetail";
 import DialogBerkas from "./DialogBerkas";
@@ -77,6 +78,7 @@ export default function TabBerkas({ kd }: { kd: string }) {
   const [semua, setSemua] = useState(false);
   const [filter, setFilter] = useState("");
   const [dialog, setDialog] = useState<Dialog>(null);
+  const izin = useIzinHalaman();
 
   const m = useMuat(() => getBerkas(kd, semua), `${kd}|${semua}`, "Berkas gagal dimuat");
 
@@ -177,7 +179,8 @@ export default function TabBerkas({ kd }: { kd: string }) {
             <input type="checkbox" checked={semua} onChange={(e) => setSemua(e.target.checked)} />
             <History size={14} /> Tampilkan versi lama
           </label>
-          <button
+          {izin.edit && (
+<button
             type="button"
             onClick={() => setDialog({})}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
@@ -185,12 +188,13 @@ export default function TabBerkas({ kd }: { kd: string }) {
           >
             <FileUp size={16} /> Unggah berkas
           </button>
+)}
         </div>
       </div>
 
       {tampil.length === 0 ? (
         <Kartu judul="Berkas">
-          <Kosong teks="Belum ada berkas. Klik Unggah berkas untuk menambahkan." />
+          <Kosong teks={izin.edit ? "Belum ada berkas. Klik Unggah berkas untuk menambahkan." : "Belum ada berkas."} />
         </Kartu>
       ) : (
         tampil.map((k) => (
@@ -207,7 +211,7 @@ export default function TabBerkas({ kd }: { kd: string }) {
                     <Lock size={13} /> Sangat sensitif
                   </span>
                 )}
-                {k.boleh_banyak === "YA" && (
+                {izin.edit && k.boleh_banyak === "YA" && (
                   <button
                     type="button"
                     onClick={() => setDialog({ kategoriAwal: k.kd_kategori_berkas })}
@@ -281,7 +285,8 @@ export default function TabBerkas({ kd }: { kd: string }) {
                       </a>
                       {!lama && (
                         <>
-                          <button
+                          {izin.edit && (
+<button
                             type="button"
                             title="Ganti dengan versi baru"
                             onClick={() => setDialog({ mengganti: b })}
@@ -290,7 +295,9 @@ export default function TabBerkas({ kd }: { kd: string }) {
                           >
                             <RefreshCcw size={16} />
                           </button>
-                          <button
+)}
+                          {izin.hapus && (
+<button
                             type="button"
                             title="Hapus"
                             onClick={() => void hapus(b)}
@@ -299,6 +306,7 @@ export default function TabBerkas({ kd }: { kd: string }) {
                           >
                             <Trash2 size={16} />
                           </button>
+)}
                         </>
                       )}
                     </div>
@@ -310,7 +318,7 @@ export default function TabBerkas({ kd }: { kd: string }) {
         ))
       )}
 
-      {!filter && kosong.length > 0 && (
+      {izin.edit && !filter && kosong.length > 0 && (
         <Kartu judul="Kategori yang belum ada berkasnya">
           <div className="flex flex-wrap gap-2">
             {kosong.map((k) => (

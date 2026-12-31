@@ -18,13 +18,47 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const bukaGalatBlob = async (error: unknown) => {
+  if (!axios.isAxiosError(error)) return;
+
+  const data: unknown = error.response?.data;
+
+  if (data instanceof Blob && data.type.includes("json")) {
+    try {
+      error.response!.data = JSON.parse(await data.text());
+    } catch {
+      // Biarkan apa adanya
+    }
+  }
+};
+
+const PESAN_SESI_BERAKHIR = "Sesi Anda telah berakhir, silakan login kembali";
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    await bukaGalatBlob(error);
+
     if (axios.isAxiosError(error)) {
       if (error.response?.status === 401) {
+        const adaSesi = !!localStorage.getItem("token");
+
         localStorage.removeItem("token");
+
         if (window.location.pathname !== "/login") {
+          if (adaSesi) {
+            const pesan = error.response.data?.message;
+
+            try {
+              sessionStorage.setItem(
+                "pesan_login",
+                pesan && pesan !== "Unauthenticated" ? pesan : PESAN_SESI_BERAKHIR,
+              );
+            } catch {
+              // Penyimpanan tidak tersedia: lanjut tanpa pesan
+            }
+          }
+
           window.location.href = "/login";
         }
       }

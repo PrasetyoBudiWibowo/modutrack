@@ -14,6 +14,7 @@ import { batalkanKontrak } from "@/service/hrd/karyawanKontrakService";
 import { batalkanStatusKerja } from "@/service/hrd/karyawanStatusKerjaService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { formatTanggal } from "@/src/lib/format";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 import { useMuat } from "./useMuat";
 import {
   BadgeKecil,
@@ -58,6 +59,7 @@ type Props = {
 };
 
 export default function TabKontrak({ kd, onUbah }: Props) {
+  const izin = useIzinHalaman();
   const kontrak = useMuat(() => getRiwayatKontrak(kd), kd, "Riwayat kontrak gagal dimuat");
   const status = useMuat(() => getRiwayatStatusKerja(kd), kd, "Riwayat status kerja gagal dimuat");
 
@@ -188,7 +190,8 @@ export default function TabKontrak({ kd, onUbah }: Props) {
 
   const aksiKepala = (
     <div className="flex flex-wrap gap-2">
-      <button
+      {izin.insert && (
+<button
         type="button"
         onClick={() => setDialog({ jenis: "kontrak", mode: "baru" })}
         className="inline-flex items-center gap-1.5 rounded-xl bg-blue-500 px-3 py-1.5 text-xs
@@ -196,7 +199,9 @@ export default function TabKontrak({ kd, onUbah }: Props) {
       >
         <Plus size={14} /> Kontrak baru
       </button>
-      <button
+)}
+      {izin.edit && (
+<button
         type="button"
         disabled={!untukDiangkat}
         title={untukDiangkat ? undefined : "Tidak ada kontrak berjangka yang sedang berjalan"}
@@ -207,6 +212,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
       >
         <BadgeCheck size={14} /> Angkat tetap
       </button>
+)}
     </div>
   );
 
@@ -277,7 +283,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                     <td className={tdTabel}>
                       {k.dibatalkan === "TIDAK" && (
                         <div className="flex flex-wrap gap-1.5">
-                          {bisaDiperpanjang(k) && (
+                          {izin.edit && bisaDiperpanjang(k) && (
                             <button
                               type="button"
                               className={tombolBiasa}
@@ -288,7 +294,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                               <RefreshCcw size={12} /> Perpanjang
                             </button>
                           )}
-                          {k.jumlah_dokumen === 0 && (
+                          {izin.edit && k.jumlah_dokumen === 0 && (
                             <button
                               type="button"
                               className={tombolBiasa}
@@ -297,7 +303,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                               <FileUp size={12} /> Unggah dokumen
                             </button>
                           )}
-                          {terbuka(k) && (
+                          {izin.edit && terbuka(k) && (
                             <button
                               type="button"
                               className={tombolBiasa}
@@ -307,7 +313,8 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                               <CalendarX2 size={12} /> Akhiri
                             </button>
                           )}
-                          <button
+                          {izin.edit && (
+<button
                             type="button"
                             className={tombolBiasa}
                             title="Perbaiki tanggal mulai atau selesai yang salah input"
@@ -315,13 +322,16 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                           >
                             <Pencil size={12} /> Koreksi
                           </button>
-                          <button
+)}
+                          {izin.hapus && (
+<button
                             type="button"
                             className={tombolBahaya}
                             onClick={() => void batalkan(k)}
                           >
                             <Ban size={12} /> Batalkan
                           </button>
+)}
                         </div>
                       )}
                     </td>
@@ -374,7 +384,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                 </div>
                 <div className="flex items-center gap-2">
                   <BadgePeriode status={s.status_tampil} />
-                  {s.dibatalkan === "TIDAK" && s.status_kerja !== "KELUAR" && (
+                  {izin.edit && s.dibatalkan === "TIDAK" && s.status_kerja !== "KELUAR" && (
                     <button
                       type="button"
                       className={tombolBiasa}
@@ -384,7 +394,7 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                       <Pencil size={12} /> Koreksi
                     </button>
                   )}
-                  {statusTerbaru?.kd_status_kerja === s.kd_status_kerja && (
+                  {izin.hapus && statusTerbaru?.kd_status_kerja === s.kd_status_kerja && (
                     <button
                       type="button"
                       className={tombolBahaya}

@@ -1,6 +1,8 @@
 import api from "@/service/api";
 import type { Module } from "@/service/module/moduleService";
 
+export type PlatformMenu = "WEB" | "ANDROID" | "KEDUANYA";
+
 export type Menu = {
   kd_menu: string;
   kd_module: string;
@@ -9,6 +11,7 @@ export type Menu = {
   icon_menu: string | null;
   url_menu: string | null;
   urutan: number;
+  platform: PlatformMenu;
   status_akses: "AKTIF" | "TIDAK";
   module?: Module;
   parent?: Menu;
@@ -22,6 +25,7 @@ export type MenuInput = {
   url_menu: string;
   urutan: number;
   is_parent: boolean;
+  platform: PlatformMenu;
 };
 
 export type MenuInputErrors = {

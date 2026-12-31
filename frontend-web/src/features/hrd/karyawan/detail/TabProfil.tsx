@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 import { toast } from "sonner";
 import {
   getAlamat,
@@ -93,6 +94,7 @@ function KartuRincian<T extends object>({
   render: (baris: T[], aksi: (b: T) => ReactNode) => ReactNode;
 }) {
   const m = useMuat(() => ambil(kd), kd, `${judul} gagal dimuat`);
+  const izin = useIzinHalaman();
   const [dialog, setDialog] = useState<Dialog<T> | null>(null);
   const [sibuk, setSibuk] = useState<string | null>(null);
 
@@ -123,10 +125,13 @@ function KartuRincian<T extends object>({
 
   const aksi = (b: T): ReactNode => (
     <div className="flex shrink-0 gap-2">
-      <button type="button" className={tombolKecil} onClick={() => setDialog({ baris: b })}>
+      {izin.edit && (
+<button type="button" className={tombolKecil} onClick={() => setDialog({ baris: b })}>
         Ubah
       </button>
-      <button
+)}
+      {izin.hapus && (
+<button
         type="button"
         className={tombolKecilMerah}
         disabled={sibuk === kunci(b)}
@@ -134,6 +139,7 @@ function KartuRincian<T extends object>({
       >
         Hapus
       </button>
+)}
     </div>
   );
 
@@ -141,7 +147,8 @@ function KartuRincian<T extends object>({
     <>
       <Kartu
         judul={judul}
-        aksi={
+        aksi={izin.insert ? (
+
           <button
             type="button"
             className={tombolHeader}
@@ -150,6 +157,7 @@ function KartuRincian<T extends object>({
           >
             + {labelTambah}
           </button>
+) : undefined
         }
       >
         {m.memuat ? (
@@ -159,13 +167,15 @@ function KartuRincian<T extends object>({
         ) : daftar.length === 0 ? (
           <div className="text-center">
             <Kosong teks={kosong} />
-            <button
+            {izin.insert && (
+<button
               type="button"
               className={tombolHeader}
               onClick={() => setDialog({ baris: null })}
             >
               + {labelTambah}
             </button>
+)}
           </div>
         ) : (
           render(daftar, aksi)
@@ -199,6 +209,7 @@ const konteksKosong = (): KonteksRincian => ({
 
 function KartuIdentitas({ kd }: { kd: string }) {
   const m = useMuat(() => getIdentitas(kd), kd, "Identitas gagal dimuat");
+  const izin = useIzinHalaman();
   const [buka, setBuka] = useState(false);
   const i = m.data?.data;
 
@@ -206,7 +217,8 @@ function KartuIdentitas({ kd }: { kd: string }) {
     <>
       <Kartu
         judul="Identitas"
-        aksi={
+        aksi={izin.edit ? (
+
           <button
             type="button"
             className={tombolHeader}
@@ -215,6 +227,7 @@ function KartuIdentitas({ kd }: { kd: string }) {
           >
             Ubah
           </button>
+) : undefined
         }
       >
         {m.memuat ? (
@@ -268,15 +281,18 @@ export default function TabProfil({
   const p = detail.profil;
   const u = detail.umum;
   const [bukaDataDiri, setBukaDataDiri] = useState(false);
+  const izin = useIzinHalaman();
 
   return (
     <div className="space-y-6">
       <Kartu
         judul="Data diri"
-        aksi={
+        aksi={izin.edit ? (
+
           <button type="button" className={tombolHeader} onClick={() => setBukaDataDiri(true)}>
             Ubah
           </button>
+) : undefined
         }
       >
         <GridMedan>

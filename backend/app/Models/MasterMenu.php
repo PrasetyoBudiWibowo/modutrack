@@ -20,6 +20,7 @@ class MasterMenu extends Model
         'icon_menu',
         'url_menu',
         'urutan',
+        'platform',
         'status_akses',
         'tgl_input',
         'bln_input',

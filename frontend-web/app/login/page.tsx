@@ -37,6 +37,22 @@ export default function LoginPage() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        const pesan = sessionStorage.getItem("pesan_login");
+
+        if (pesan) {
+          sessionStorage.removeItem("pesan_login");
+          Swal.fire({
+            icon: "info",
+            title: "Anda keluar dari sistem",
+            text: pesan,
+            confirmButtonText: "OK",
+          });
+        }
+      } catch {
+        // Penyimpanan tidak tersedia
+      }
+
+      try {
         const res = await checkSession();
 
         if (res.status === "authenticated" && res.user) {
@@ -181,13 +197,12 @@ export default function LoginPage() {
             autoComplete="off"
             value={dataInput.user_name}
             onChange={handleChange}
-            className={`w-full px-3 py-2 rounded-lg border transition focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-              errors.user_name ? "border-red-500" : "border-gray-300"
-            }`}
+            className={`w-full rounded-lg border px-3 py-2 transition focus:ring-2
+              focus:ring-blue-400 focus:outline-none ${
+                errors.user_name ? "border-red-500" : "border-gray-300"
+              }`}
           />
-          {errors.user_name && (
-            <p className="text-red-500 text-xs mt-1">{errors.user_name}</p>
-          )}
+          {errors.user_name && <p className="mt-1 text-xs text-red-500">{errors.user_name}</p>}
         </div>
 
         <div>
@@ -198,39 +213,40 @@ export default function LoginPage() {
               placeholder="Password"
               value={dataInput.password}
               onChange={handleChange}
-              className={`w-full px-3 py-2 pr-10 rounded-lg border transition focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-                errors.password ? "border-red-500" : "border-gray-300"
-              }`}
+              className={`w-full rounded-lg border px-3 py-2 pr-10 transition focus:ring-2
+                focus:ring-blue-400 focus:outline-none ${
+                  errors.password ? "border-red-500" : "border-gray-300"
+                }`}
             />
 
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-500"
+            >
               {showPassword ? <FaEye /> : <FaEyeSlash />}
             </button>
           </div>
 
-          {errors.password && (
-            <p className="text-red-500 text-xs mt-1">{errors.password}</p>
-          )}
+          {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password}</p>}
         </div>
 
         {/* BUTTON */}
         <button
           type="submit"
           disabled={loading || !dataInput.user_name || !dataInput.password}
-          className={`w-full py-2 rounded-lg text-white transition ${
+          className={`w-full rounded-lg py-2 text-white transition ${
             loading || !dataInput.user_name || !dataInput.password
-              ? "bg-gray-400 cursor-not-allowed"
+              ? "cursor-not-allowed bg-gray-400"
               : "bg-blue-500 hover:bg-blue-600"
-          }`}>
+            }`}
+        >
           {loading ? "Loading..." : "Login"}
         </button>
       </form>
 
       {/* BANTUAN */}
-      <p className="text-sm text-center mt-4 text-gray-500">
+      <p className="mt-4 text-center text-sm text-gray-500">
         Lupa password? Hubungi administrator.
       </p>
     </AuthCard>

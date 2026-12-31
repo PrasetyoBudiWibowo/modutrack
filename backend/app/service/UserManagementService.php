@@ -132,6 +132,8 @@ class UserManagementService
                 'foto_karyawan_url' => $k ? ($fotoKaryawan[$k->kd_karyawan] ?? null) : null,
                 'asal_akun' => $u->asal_akun,
                 'berlaku_sampai' => $u->berlaku_sampai,
+                'boleh_login_web'     => $u->boleh_login_web,
+                'boleh_login_android' => $u->boleh_login_android,
                 'karyawan'  => $k ? [
                     'kd_karyawan'  => $k->kd_karyawan,
                     'nomor_induk'  => $k->nomor_induk,

@@ -16,6 +16,7 @@ import {
   PowerOff,
   Users,
 } from "lucide-react";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 import HelpPanel from "@/src/components/ui/common/HelpPanel";
 import SearchSelect from "@/src/components/ui/common/SearchSelect";
 import ModalCreateDepartemen from "@/src/components/ui/hrd/departemen/ModalCreateDepartemen";
@@ -43,6 +44,7 @@ type BuatState = {
 };
 
 export default function DepartemenPage() {
+  const izin = useIzinHalaman();
   const [items, setItems] = useState<Departemen[]>([]);
   const [perusahaan, setPerusahaan] = useState<OpsiPerusahaan[]>([]);
   const [divisi, setDivisi] = useState<OpsiDivisi[]>([]);
@@ -100,8 +102,7 @@ export default function DepartemenPage() {
     () =>
       items.filter((d) => {
         if (!tampilNonaktif && d.status !== "AKTIF") return false;
-        if (filterPerusahaan && d.kd_perusahaan !== filterPerusahaan)
-          return false;
+        if (filterPerusahaan && d.kd_perusahaan !== filterPerusahaan) return false;
         if (filterDivisi === TANPA_DIVISI) return d.kd_divisi === null;
         if (filterDivisi) return d.kd_divisi === filterDivisi;
         return true;
@@ -116,21 +117,15 @@ export default function DepartemenPage() {
       map.set(d.kd_induk, [...(map.get(d.kd_induk) ?? []), d]);
     }
 
-    map.forEach((list) =>
-      list.sort((a, b) => a.nama_departemen.localeCompare(b.nama_departemen)),
-    );
+    map.forEach((list) => list.sort((a, b) => a.nama_departemen.localeCompare(b.nama_departemen)));
 
     return map;
   }, [tampil]);
 
-  // Departemen tingkat atas dikelompokkan per perusahaan, lalu per divisi.
-  // Sub-departemen otomatis ikut divisi induknya.
   const grup = useMemo(
     () =>
       perusahaan
-        .filter(
-          (p) => !filterPerusahaan || p.kd_perusahaan === filterPerusahaan,
-        )
+        .filter((p) => !filterPerusahaan || p.kd_perusahaan === filterPerusahaan)
         .map((p) => {
           const akar = tampil.filter(
             (d) => d.kd_perusahaan === p.kd_perusahaan && d.kd_induk === null,
@@ -182,52 +177,45 @@ export default function DepartemenPage() {
       return (
         <div key={d.kd_departemen}>
           <div
-            className={`flex flex-wrap items-center gap-3 border-b border-gray-100 py-3 pr-4 transition hover:bg-yellow-200 ${
-              aktif ? "" : "bg-gray-50/70"
-            }`}
-            style={{ paddingLeft: 16 + level * 28 }}>
+            className={`flex flex-wrap items-center gap-3 border-b border-gray-100 py-3 pr-4
+              transition hover:bg-yellow-200 ${aktif ? "" : "bg-gray-50/70"}`}
+            style={{ paddingLeft: 16 + level * 28 }}
+          >
             {kids.length > 0 ? (
               <button
                 onClick={() => toggleBuka(d.kd_departemen)}
-                className="rounded p-0.5 text-gray-500 transition hover:bg-gray-200">
-                {terbuka ? (
-                  <ChevronDown size={16} />
-                ) : (
-                  <ChevronRight size={16} />
-                )}
+                className="rounded p-0.5 text-gray-500 transition hover:bg-gray-200"
+              >
+                {terbuka ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               </button>
             ) : (
               <span className="w-5" />
             )}
 
-            <Users
-              size={18}
-              className={aktif ? "text-blue-500" : "text-gray-400"}
-            />
+            <Users size={18} className={aktif ? "text-blue-500" : "text-gray-400"} />
 
             <div className="min-w-[200px] flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`font-medium ${aktif ? "text-gray-800" : "text-gray-400"}`}>
+                <span className={`font-medium ${aktif ? "text-gray-800" : "text-gray-400"}`}>
                   {d.nama_departemen}
                 </span>
                 <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-600">
                   {d.kode}
                 </span>
                 {!aktif && (
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                  <span
+                    className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700"
+                  >
                     Nonaktif
                   </span>
                 )}
               </div>
 
-              {d.keterangan && (
-                <p className="mt-0.5 text-xs text-gray-500">{d.keterangan}</p>
-              )}
+              {d.keterangan && <p className="mt-0.5 text-xs text-gray-500">{d.keterangan}</p>}
             </div>
 
             <div className="flex items-center gap-1">
-              {aktif && (
+              {aktif && izin.insert && (
                 <button
                   onClick={() =>
                     setBuat({
@@ -237,47 +225,58 @@ export default function DepartemenPage() {
                     })
                   }
                   title="Tambah sub-departemen"
-                  className={`${iconBtn} text-green-600 hover:bg-green-50`}>
+                  className={`${iconBtn} text-green-600 hover:bg-green-50`}
+                >
                   <Plus size={18} />
                 </button>
               )}
 
-              <button
-                onClick={() => setUbah(d)}
-                title="Ubah"
-                className={`${iconBtn} text-blue-500 hover:bg-blue-50`}>
-                <Pencil size={16} />
-              </button>
+              {izin.edit && (
+                <button
+                  onClick={() => setUbah(d)}
+                  title="Ubah"
+                  className={`${iconBtn} text-blue-500 hover:bg-blue-50`}
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
 
-              {aktif && (
+              {aktif && izin.edit && (
                 <button
                   onClick={() => setPindahInduk(d)}
                   title="Pindahkan ke induk lain"
-                  className={`${iconBtn} text-gray-500 hover:bg-gray-100`}>
+                  className={`${iconBtn} text-gray-500 hover:bg-gray-100`}
+                >
                   <ArrowRightLeft size={16} />
                 </button>
               )}
 
-              {aktif && d.kd_induk === null && (
+              {aktif && izin.edit && d.kd_induk === null && (
                 <button
                   onClick={() => setPindahDivisi(d)}
                   title="Pindahkan ke divisi lain"
-                  className={`${iconBtn} text-gray-500 hover:bg-gray-100`}>
+                  className={`${iconBtn} text-gray-500 hover:bg-gray-100`}
+                >
                   <Layers size={16} />
                 </button>
               )}
 
-              <button
-                onClick={() => setStatus({ item: d, aktif: !aktif })}
-                title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
-                className={`${iconBtn} ${aktif ? "text-red-500 hover:bg-red-50" : "text-green-600 hover:bg-green-50"}`}>
-                {aktif ? <PowerOff size={16} /> : <Power size={16} />}
-              </button>
+              {izin.hapus && (
+                <button
+                  onClick={() => setStatus({ item: d, aktif: !aktif })}
+                  title={aktif ? "Nonaktifkan" : "Aktifkan kembali"}
+                  className={`${iconBtn}
+                  ${aktif ? "text-red-500 hover:bg-red-50" : "text-green-600 hover:bg-green-50"}`}
+                >
+                  {aktif ? <PowerOff size={16} /> : <Power size={16} />}
+                </button>
+              )}
 
               <button
                 onClick={() => setRiwayat(d)}
                 title="Riwayat"
-                className={`${iconBtn} text-gray-500 hover:bg-gray-100`}>
+                className={`${iconBtn} text-gray-500 hover:bg-gray-100`}
+              >
                 <History size={16} />
               </button>
             </div>
@@ -378,8 +377,7 @@ export default function DepartemenPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Departemen</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {items.length} departemen,{" "}
-            {items.filter((d) => d.status === "AKTIF").length} aktif
+            {items.length} departemen, {items.filter((d) => d.status === "AKTIF").length} aktif
           </p>
         </div>
 
@@ -420,33 +418,40 @@ export default function DepartemenPage() {
             Tampilkan yang nonaktif
           </label>
 
-          <button
-            onClick={() => setExportJenis("excel")}
-            className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">
-            <FileSpreadsheet size={16} className="text-green-600" />
-            Excel
-          </button>
+          {izin.export && (
+            <>
+              <button
+                onClick={() => setExportJenis("excel")}
+                className="inline-flex items-center gap-2 rounded-xl border border-green-600 px-4
+                  py-2 text-sm font-medium text-green-700 transition hover:bg-green-50"
+              >
+                <FileSpreadsheet size={16} className="text-green-600" />
+                Excel
+              </button>
 
-          <button
-            onClick={() => setExportJenis("pdf")}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50">
-            <FileText size={16} className="text-red-500" />
-            PDF
-          </button>
+              <button
+                onClick={() => setExportJenis("pdf")}
+                className="inline-flex items-center gap-2 rounded-xl border border-red-500 px-4 py-2
+                  text-sm font-medium text-red-600 transition hover:bg-red-50"
+              >
+                <FileText size={16} className="text-red-500" />
+                PDF
+              </button>
+            </>
+          )}
 
-          {perusahaan.length > 0 && (
+          {izin.insert && perusahaan.length > 0 && (
             <button
               onClick={() =>
                 setBuat({
                   induk: null,
                   kdPerusahaan: filterPerusahaan,
-                  kdDivisi:
-                    filterDivisi && filterDivisi !== TANPA_DIVISI
-                      ? filterDivisi
-                      : "",
+                  kdDivisi: filterDivisi && filterDivisi !== TANPA_DIVISI ? filterDivisi : "",
                 })
               }
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
+                font-medium text-white transition hover:bg-blue-600"
+            >
               <Plus size={18} />
               <span>Tambah Departemen</span>
             </button>
@@ -455,25 +460,36 @@ export default function DepartemenPage() {
       </div>
 
       {perusahaan.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-600 shadow-sm">
-          Belum ada perusahaan yang dapat Anda kelola. Departemen dibuat di
-          dalam perusahaan, jadi buat perusahaan terlebih dahulu di menu
-          Perusahaan &amp; Cabang, atau hubungi admin jika Anda belum
-          ditempatkan di perusahaan mana pun.
+        <div
+          className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm
+            text-gray-600 shadow-sm"
+        >
+          Belum ada perusahaan yang dapat Anda kelola. Departemen dibuat di dalam perusahaan, jadi
+          buat perusahaan terlebih dahulu di menu Perusahaan &amp; Cabang, atau hubungi admin jika
+          Anda belum ditempatkan di perusahaan mana pun.
         </div>
       ) : grup.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-600 shadow-sm">
-          Belum ada departemen. Klik <b>Tambah Departemen</b> untuk membuat
-          departemen pertama.
+        <div
+          className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm
+            text-gray-600 shadow-sm"
+        >
+          Belum ada departemen. Klik <b>Tambah Departemen</b> untuk membuat departemen pertama.
         </div>
       ) : (
         grup.map((g) => (
           <div
             key={g.perusahaan.kd_perusahaan}
-            className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="border-b border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-semibold text-gray-700">
+            className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+          >
+            <div
+              className="border-b border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-semibold
+                text-gray-700"
+            >
               {g.perusahaan.nama}{" "}
-              <span className="ml-1 rounded bg-gray-200 px-1.5 py-0.5 font-mono text-xs font-normal text-gray-600">
+              <span
+                className="ml-1 rounded bg-gray-200 px-1.5 py-0.5 font-mono text-xs font-normal
+                  text-gray-600"
+              >
                 {g.perusahaan.kode_cabang}
               </span>
             </div>
@@ -481,34 +497,41 @@ export default function DepartemenPage() {
             {g.kelompok.map((k) => (
               <div key={k.divisi?.kd_divisi ?? "tanpa-divisi"}>
                 {tampilSubheader(g.perusahaan) && (
-                  <div className="flex items-center justify-between gap-3 border-b border-gray-100 bg-blue-50/50 px-4 py-2 transition hover:bg-yellow-200">
+                  <div
+                    className="flex items-center justify-between gap-3 border-b border-gray-100
+                      bg-blue-50/50 px-4 py-2 transition hover:bg-yellow-200"
+                  >
                     <span className="text-sm font-medium text-gray-700">
                       {k.divisi ? (
                         <>
                           {k.divisi.nama_divisi}{" "}
-                          <span className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs font-normal text-gray-600">
+                          <span
+                            className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs
+                              font-normal text-gray-600"
+                          >
                             {k.divisi.kode}
                           </span>
                         </>
                       ) : (
-                        <span className="italic text-gray-500">
-                          Tanpa divisi
-                        </span>
+                        <span className="text-gray-500 italic">Tanpa divisi</span>
                       )}
                     </span>
 
-                    <button
-                      onClick={() =>
-                        setBuat({
-                          induk: null,
-                          kdPerusahaan: g.perusahaan.kd_perusahaan,
-                          kdDivisi: k.divisi?.kd_divisi ?? "",
-                        })
-                      }
-                      title="Tambah departemen di sini"
-                      className={`${iconBtn} text-green-600 hover:bg-green-50`}>
-                      <Plus size={18} />
-                    </button>
+                    {izin.insert && (
+                      <button
+                        onClick={() =>
+                          setBuat({
+                            induk: null,
+                            kdPerusahaan: g.perusahaan.kd_perusahaan,
+                            kdDivisi: k.divisi?.kd_divisi ?? "",
+                          })
+                        }
+                        title="Tambah departemen di sini"
+                        className={`${iconBtn} text-green-600 hover:bg-green-50`}
+                      >
+                        <Plus size={18} />
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -539,8 +562,7 @@ export default function DepartemenPage() {
           </li>
           <li>
             <PowerOff size={14} className="mr-1 inline text-red-500" />
-            Nonaktifkan (data tidak dihapus; sub-departemen aktif harus
-            diselesaikan dulu)
+            Nonaktifkan (data tidak dihapus; sub-departemen aktif harus diselesaikan dulu)
           </li>
           <li>
             <History size={14} className="mr-1 inline text-gray-500" />

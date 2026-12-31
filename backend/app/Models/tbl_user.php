@@ -28,6 +28,8 @@ class tbl_user extends Authenticatable
         'blokir',
         'level_user_id',
         'asal_akun',
+        'boleh_login_web',
+        'boleh_login_android',
         'berlaku_sampai',
         'tgl_input',
         'waktu_input',

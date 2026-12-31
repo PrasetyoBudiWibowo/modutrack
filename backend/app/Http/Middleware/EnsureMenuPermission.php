@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper\PlatformAkses;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,8 @@ class EnsureMenuPermission
             return response()->json(['status' => false, 'message' => 'Konfigurasi izin tidak valid'], 500);
         }
 
+        $platform = PlatformAkses::dariToken($user->currentAccessToken());
+
         $ada = DB::table('master_hak_akses_menu as hm')
             ->join('master_menu as m', 'm.kd_menu', '=', 'hm.kd_menu')
             ->join('master_module as md', 'md.kd_module', '=', 'm.kd_module')
@@ -42,10 +45,9 @@ class EnsureMenuPermission
             ->where('hm.status_akses', 'YA')
             ->where('hm.bisa_' . $izin, 'YA')
             ->where('m.status_akses', 'AKTIF')
+            ->whereIn('m.platform', [strtoupper($platform), 'KEDUANYA'])
             ->where('md.status_module', 'AKTIF')
             ->where('md.url_module', '/dashboard/' . $module)
-            // Bentuk baru '/<module>/<halaman>'. Bentuk lama dengan '/dashboard' masih diterima
-            // selama transisi; hapus setelah migrasi url_menu dijalankan.
             ->whereIn('m.url_menu', [
                 '/' . $module . '/' . $halaman,
                 '/dashboard/' . $module . '/' . $halaman,

@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import { Menu, getAllMenu } from "@/service/menu/menuService";
+import { Menu, MenuInput, getAllMenu } from "@/service/menu/menuService";
 
-export const initialMenuInput = {
+export const initialMenuInput: MenuInput = {
   kd_module: "",
   parent_menu: "",
   nama_menu: "",
@@ -9,6 +9,7 @@ export const initialMenuInput = {
   url_menu: "",
   urutan: 0,
   is_parent: false,
+  platform: "KEDUANYA",
 };
 
 interface MenuState {

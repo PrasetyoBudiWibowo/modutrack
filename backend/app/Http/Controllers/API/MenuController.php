@@ -57,15 +57,17 @@ class MenuController extends Controller
                 'nama_menu' => 'required|string|max:100',
                 'icon_menu' => 'nullable|string|max:50',
                 'urutan'    => 'nullable|integer|min:0',
+                'platform'  => 'nullable|in:WEB,ANDROID,KEDUANYA',
             ];
 
             $messages = [
-                'kd_module.required' => 'Module harus dipilih',
-                'kd_module.exists'   => 'Module tidak ditemukan',
-                'nama_menu.required' => 'Nama menu tidak boleh kosong',
-                'nama_menu.max'      => 'Nama menu maksimal 100 karakter',
-                'urutan.integer'     => 'Urutan harus berupa angka',
-                'urutan.min'         => 'Urutan minimal 0',
+                'kd_module.required'    => 'Module harus dipilih',
+                'kd_module.exists'      => 'Module tidak ditemukan',
+                'nama_menu.required'    => 'Nama menu tidak boleh kosong',
+                'nama_menu.max'         => 'Nama menu maksimal 100 karakter',
+                'urutan.integer'        => 'Urutan harus berupa angka',
+                'urutan.min'            => 'Urutan minimal 0',
+                'platform.in'           => 'Platform harus WEB, ANDROID, atau KEDUANYA',
             ];
 
             if ($isParent) {
@@ -148,11 +150,12 @@ class MenuController extends Controller
             $isParent = $request->boolean('is_parent');
 
             $rules = [
-                'nama_menu'   => ['required', 'string', 'max:100'],
-                'icon_menu'   => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9]+$/'],
-                'urutan'      => ['nullable', 'integer', 'min:0', 'max:9999'],
-                'is_parent'   => ['nullable', 'boolean'],
-                'parent_menu' => ['nullable', 'string', 'max:30'],
+                'nama_menu'     => ['required', 'string', 'max:100'],
+                'icon_menu'     => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9]+$/'],
+                'urutan'        => ['nullable', 'integer', 'min:0', 'max:9999'],
+                'is_parent'     => ['nullable', 'boolean'],
+                'parent_menu'   => ['nullable', 'string', 'max:30'],
+                'platform'      => ['nullable', 'in:WEB,ANDROID,KEDUANYA'],
             ];
 
             if ($isParent) {
@@ -167,6 +170,7 @@ class MenuController extends Controller
                 'icon_menu.regex'    => 'Icon hanya boleh huruf dan angka',
                 'url_menu.required'  => 'URL wajib diisi untuk menu',
                 'url_menu.regex'     => 'URL harus diawali "/" dan hanya huruf, angka, "-", "_", "/"',
+                'platform.in'        => 'Platform harus WEB, ANDROID, atau KEDUANYA',
             ]);
 
             $result = $this->menuService->updateMenu($kdMenu, $validated);

@@ -23,6 +23,13 @@ export type ModuleMenuItem = {
   icon_menu: string | null;
   url_menu: string | null;
   urutan: number;
+  izin?: {
+    lihat: boolean;
+    insert: boolean;
+    edit: boolean;
+    hapus: boolean;
+    export: boolean;
+  } | null;
 };
 
 export type ModuleInfo = {

@@ -9,6 +9,7 @@ import { batalkanAtasan, tutupAtasan } from "@/service/hrd/karyawanAtasanService
 import { batalkanPenempatan, tutupPenempatan } from "@/service/hrd/karyawanPenempatanService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import { formatTanggal } from "@/src/lib/format";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 import { useMuat } from "./useMuat";
 import {
   BadgeKecil,
@@ -60,6 +61,7 @@ type Dialog =
 type Props = { kd: string; onUbah?: () => void };
 
 export default function TabPenempatan({ kd, onUbah }: Props) {
+  const izin = useIzinHalaman();
   const penempatan = useMuat(() => getRiwayatPenempatan(kd), kd, "Riwayat penempatan gagal dimuat");
   const atasan = useMuat(() => getRiwayatAtasan(kd), kd, "Riwayat atasan gagal dimuat");
 
@@ -132,7 +134,8 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
         judul="Riwayat penempatan"
         aksi={
           <div className="flex flex-wrap gap-2">
-            <button
+            {izin.edit && (
+<button
               type="button"
               onClick={() => setDialog({ jenis: "mutasi" })}
               disabled={!utama}
@@ -141,13 +144,16 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
             >
               Mutasi
             </button>
-            <button
+)}
+            {izin.insert && (
+<button
               type="button"
               onClick={() => setDialog({ jenis: "tambahan" })}
               className={tombolHeader}
             >
               Penempatan tambahan
             </button>
+)}
           </div>
         }
       >
@@ -241,7 +247,7 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                       <td className={tdTabel}>
                         {aktif && (
                           <div className="flex flex-wrap gap-1.5">
-                            {!p.kembali_otomatis && (p.jumlah_dokumen ?? 0) === 0 && (
+                            {izin.edit && !p.kembali_otomatis && (p.jumlah_dokumen ?? 0) === 0 && (
                               <button
                                 type="button"
                                 className={tombolKecil}
@@ -260,7 +266,7 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                                 Unggah SK
                               </button>
                             )}
-                            {belumSelesai && !p.kembali_otomatis && (
+                            {izin.edit && belumSelesai && !p.kembali_otomatis && (
                               <button
                                 type="button"
                                 className={tombolKecil}
@@ -269,7 +275,8 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                                 Akhiri
                               </button>
                             )}
-                            <button
+                            {izin.edit && (
+<button
                               type="button"
                               className={tombolKecil}
                               title="Perbaiki tanggal mulai atau selesai yang salah input"
@@ -278,7 +285,8 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                               <Pencil size={11} className="mr-1 inline" />
                               Koreksi
                             </button>
-                            {!p.kembali_otomatis && (
+)}
+                            {izin.hapus && !p.kembali_otomatis && (
                               <button
                                 type="button"
                                 className={tombolKecilMerah}
@@ -301,7 +309,8 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
 
       <Kartu
         judul="Riwayat atasan"
-        aksi={
+        aksi={izin.insert ? (
+
           <button
             type="button"
             onClick={() => setDialog({ jenis: "atasan" })}
@@ -309,6 +318,7 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
           >
             Tetapkan atasan
           </button>
+) : undefined
         }
       >
         {atasan.memuat ? (
@@ -342,7 +352,7 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                     <BadgePeriode status={status} />
                     {a.dibatalkan === "TIDAK" && (
                       <>
-                        {belumSelesai && (
+                        {izin.edit && belumSelesai && (
                           <button
                             type="button"
                             className={tombolKecil}
@@ -351,7 +361,8 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                             Akhiri
                           </button>
                         )}
-                        <button
+                        {izin.edit && (
+<button
                           type="button"
                           className={tombolKecil}
                           title="Perbaiki tanggal mulai atau selesai yang salah input"
@@ -360,13 +371,16 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                           <Pencil size={11} className="mr-1 inline" />
                           Koreksi
                         </button>
-                        <button
+)}
+                        {izin.hapus && (
+<button
                           type="button"
                           className={tombolKecilMerah}
                           onClick={() => batalkanAts(a)}
                         >
                           Batalkan
                         </button>
+)}
                       </>
                     )}
                   </div>

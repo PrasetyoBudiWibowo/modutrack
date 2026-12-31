@@ -29,6 +29,7 @@ import { formatTanggal, todayLocal } from "@/src/lib/format";
 import { siapkanDraftBaru } from "@/service/hrd/karyawanDraftService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
 import AvatarKaryawan from "./AvatarKaryawan";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 const STATUS_KERJA: Record<StatusKerja, { label: string; cls: string }> = {
   AKTIF: { label: "Aktif", cls: "bg-green-100 text-green-700" },
@@ -82,6 +83,7 @@ function BadgeKontrak({ k, href }: { k: KaryawanBaris; href: string }) {
 }
 
 export default function KaryawanPage() {
+  const izin = useIzinHalaman();
   const { module } = useParams<{ module: string }>();
   const router = useRouter();
   const [membuatDraft, setMembuatDraft] = useState(false);
@@ -210,30 +212,34 @@ export default function KaryawanPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={urlHalaman(module, "karyawan", "draft")}
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2
-              text-sm font-medium text-gray-700 transition hover:bg-gray-100"
-          >
-            <FilePen size={16} />
-            <span>Draft saya</span>
-          </Link>
+          {izin.insert && (
+            <>
+              <Link
+                href={urlHalaman(module, "karyawan", "draft")}
+                className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-4 py-2
+                  text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+              >
+                <FilePen size={16} />
+                <span>Draft saya</span>
+              </Link>
 
-          <button
-            type="button"
-            onClick={tambahKaryawan}
-            disabled={membuatDraft}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
-              font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed
-              disabled:opacity-60"
-          >
-            {membuatDraft ? (
-              <LoaderCircle size={16} className="animate-spin" />
-            ) : (
-              <Plus size={16} />
-            )}
-            <span>Tambah Karyawan</span>
-          </button>
+              <button
+                type="button"
+                onClick={tambahKaryawan}
+                disabled={membuatDraft}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
+                  font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed
+                  disabled:opacity-60"
+              >
+                {membuatDraft ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <Plus size={16} />
+                )}
+                <span>Tambah Karyawan</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 

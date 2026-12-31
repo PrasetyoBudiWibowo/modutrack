@@ -14,6 +14,8 @@ import type { LevelJabatan } from "@/service/hrd/levelJabatanService";
 interface Props {
   onEdit: (item: LevelJabatan) => void;
   onToggle: (item: LevelJabatan) => void;
+  bisaEdit?: boolean;
+  bisaHapus?: boolean;
 }
 
 const headerUrut = (label: string) =>
@@ -44,6 +46,8 @@ const headerUrut = (label: string) =>
 export const levelJabatanColumns = ({
   onEdit,
   onToggle,
+  bisaEdit = true,
+  bisaHapus = true,
 }: Props): ColumnDef<LevelJabatan>[] => [
   {
     id: "no",
@@ -107,26 +111,30 @@ export const levelJabatanColumns = ({
     header: "Aksi",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
-        <button
-          onClick={() => onEdit(row.original)}
-          title="Ubah"
-          className="rounded-lg p-1.5 text-blue-500 transition hover:bg-blue-50">
-          <Pencil size={16} />
-        </button>
-        <button
-          onClick={() => onToggle(row.original)}
-          title={row.original.status === "AKTIF" ? "Nonaktifkan" : "Aktifkan"}
-          className={`rounded-lg p-1.5 transition ${
-            row.original.status === "AKTIF"
-              ? "text-green-500 hover:bg-green-50"
-              : "text-gray-400 hover:bg-gray-50"
-          }`}>
-          {row.original.status === "AKTIF" ? (
-            <ToggleRight size={20} />
-          ) : (
-            <ToggleLeft size={20} />
-          )}
-        </button>
+        {bisaEdit && (
+          <button
+            onClick={() => onEdit(row.original)}
+            title="Ubah"
+            className="rounded-lg p-1.5 text-blue-500 transition hover:bg-blue-50">
+            <Pencil size={16} />
+          </button>
+        )}
+        {bisaHapus && (
+          <button
+            onClick={() => onToggle(row.original)}
+            title={row.original.status === "AKTIF" ? "Nonaktifkan" : "Aktifkan"}
+            className={`rounded-lg p-1.5 transition ${
+              row.original.status === "AKTIF"
+                ? "text-green-500 hover:bg-green-50"
+                : "text-gray-400 hover:bg-gray-50"
+            }`}>
+            {row.original.status === "AKTIF" ? (
+              <ToggleRight size={20} />
+            ) : (
+              <ToggleLeft size={20} />
+            )}
+          </button>
+        )}
       </div>
     ),
   },

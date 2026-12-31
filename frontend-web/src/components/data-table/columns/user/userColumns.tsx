@@ -14,6 +14,7 @@ import {
   Pencil,
   FileText,
   CalendarPlus,
+  Smartphone,
 } from "lucide-react";
 import Swal from "sweetalert2";
 import type { ManagedUser } from "@/service/user/userManagementService";
@@ -37,6 +38,7 @@ interface Props {
   onEdit: (item: ManagedUser) => void;
   onResetPassword: (item: ManagedUser) => void;
   onPerpanjang: (item: ManagedUser) => void;
+  onPlatform: (item: ManagedUser) => void;
 }
 
 const BADGE: Record<UserState, { label: string; className: string }> = {
@@ -56,6 +58,7 @@ export const userColumns = ({
   onEdit,
   onResetPassword,
   onPerpanjang,
+  onPlatform,
 }: Props): ColumnDef<ManagedUser>[] => [
   {
     id: "no",
@@ -237,6 +240,36 @@ export const userColumns = ({
     },
   },
   {
+    id: "akses_login",
+    enableSorting: false,
+    header: "Boleh Login Di",
+    cell: ({ row }) => {
+      const u = row.original;
+
+      // Super admin selalu boleh di kedua platform
+      const web = u.is_super_admin || u.boleh_login_web !== "TIDAK";
+      const android = u.is_super_admin || u.boleh_login_android !== "TIDAK";
+
+      return (
+        <div className="flex flex-wrap gap-1">
+          {[
+            { label: "Web", aktif: web },
+            { label: "Android", aktif: android },
+          ].map((p) => (
+            <span
+              key={p.label}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                p.aktif ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-400 line-through"
+              }`}
+            >
+              {p.label}
+            </span>
+          ))}
+        </div>
+      );
+    },
+  },
+  {
     accessorKey: "login_terakhir",
     enableSorting: false,
     header: "Login Terakhir",
@@ -316,6 +349,13 @@ export const userColumns = ({
                   <Ban size={18} />
                 </button>
               )}
+              <button
+                onClick={() => onPlatform(u)}
+                title="Atur boleh login di Web / Android"
+                className="rounded-lg p-1.5 text-teal-600 transition hover:bg-teal-50"
+              >
+                <Smartphone size={18} />
+              </button>
               {bisaPerpanjang && (
                 <button
                   onClick={() => onPerpanjang(u)}

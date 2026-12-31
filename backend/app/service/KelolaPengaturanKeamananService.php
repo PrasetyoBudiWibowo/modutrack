@@ -26,6 +26,9 @@ class KelolaPengaturanKeamananService
         'sandi_kadaluarsa_hari',
         'sandi_riwayat_jumlah',
         'sandi_riwayat_simpan',
+        'sesi_menit_user_android',
+        'sesi_menit_super_admin_android',
+        'sesi_jam_maks_android'
     ];
 
     private const KUNCI_RIWAYAT_PASSWORD = [

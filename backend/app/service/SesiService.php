@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Helper\PlatformAkses;
 use Carbon\Carbon;
 
 class SesiService
@@ -22,9 +23,10 @@ class SesiService
         $aktivitasAkhir = Carbon::parse($token->last_activity ?? $token->created_at)->timezone('Asia/Jakarta');
         $waktuLogin    = Carbon::parse($token->created_at)->timezone('Asia/Jakarta');
 
-        $kunciBatas = $user->level_user_id == 1 ? 'sesi_menit_super_admin' : 'sesi_menit_user';
+        $platform   = PlatformAkses::dariToken($token);
+        $kunciBatas = PlatformAkses::kunciSesi($user->level_user_id == 1 ? 'sesi_menit_super_admin' : 'sesi_menit_user', $platform);
         $batasMenit = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan($kunciBatas);
-        $batasJam   = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan('sesi_jam_maks');
+        $batasJam   = $this->pengaturanKeamanan->getNilaiAngkaPengaturanKeamanan(PlatformAkses::kunciSesi('sesi_jam_maks', $platform));
 
         $tidakAktifDetik = $aktivitasAkhir->diffInSeconds($sekarang);
         $umurSesiDetik   = $waktuLogin->diffInSeconds($sekarang);
@@ -45,11 +47,12 @@ class SesiService
         $token->forceFill(['last_activity' => now()])->save();
     }
 
-    public function createTokenSesi($user): string
+    /** Satu sesi aktif per platform: login baru hanya mengakhiri sesi platform yang sama. */
+    public function createTokenSesi($user, string $platform = PlatformAkses::WEB): string
     {
-        $user->tokens()->delete();
+        $user->tokens()->whereIn('name', PlatformAkses::namaToken($platform))->delete();
 
-        $hasilToken = $user->createToken('auth_token');
+        $hasilToken = $user->createToken($platform);
 
         $hasilToken->accessToken->forceFill(['last_activity' => now()])->save();
 

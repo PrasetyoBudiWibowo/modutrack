@@ -10,6 +10,7 @@ import {
   type StatusPermintaan,
 } from "@/service/user/userPermintaanService";
 import { formatTanggal } from "@/src/lib/userStatus";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 type Filter = StatusPermintaan | "SEMUA";
 
@@ -33,6 +34,7 @@ const LABEL: Record<StatusPermintaan, string> = {
 };
 
 export default function AkunPage() {
+  const izin = useIzinHalaman();
   const [items, setItems] = useState<PermintaanAkun[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("SEMUA");
@@ -76,15 +78,17 @@ export default function AkunPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setBuat(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
-            font-medium text-white transition hover:bg-blue-600"
-        >
-          <Plus size={18} />
-          <span>Ajukan Akun</span>
-        </button>
+        {izin.insert && (
+          <button
+            type="button"
+            onClick={() => setBuat(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm
+              font-medium text-white transition hover:bg-blue-600"
+          >
+            <Plus size={18} />
+            <span>Ajukan Akun</span>
+          </button>
+        )}
       </div>
 
       <HelpPanel title="Cara mengajukan akun">

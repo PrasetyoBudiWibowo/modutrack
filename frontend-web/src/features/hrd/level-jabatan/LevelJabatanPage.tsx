@@ -15,8 +15,10 @@ import {
   type LevelJabatan,
 } from "@/service/hrd/levelJabatanService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
+import { useIzinHalaman } from "@/src/lib/useIzinHalaman";
 
 export default function LevelJabatanPage() {
+  const izin = useIzinHalaman();
   const [items, setItems] = useState<LevelJabatan[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -95,8 +97,14 @@ export default function LevelJabatanPage() {
   );
 
   const columns = useMemo(
-    () => levelJabatanColumns({ onEdit: setUbah, onToggle: handleToggle }),
-    [handleToggle],
+    () =>
+      levelJabatanColumns({
+        onEdit: setUbah,
+        onToggle: handleToggle,
+        bisaEdit: izin.edit,
+        bisaHapus: izin.hapus,
+      }),
+    [handleToggle, izin.edit, izin.hapus],
   );
 
   const kosong = !loading && items.length === 0;
@@ -127,12 +135,14 @@ export default function LevelJabatanPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setBuat(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-          <Plus size={18} />
-          <span>Tambah Level</span>
-        </button>
+        {izin.insert && (
+          <button
+            onClick={() => setBuat(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+            <Plus size={18} />
+            <span>Tambah Level</span>
+          </button>
+        )}
       </div>
 
       {kosong && (
@@ -142,12 +152,18 @@ export default function LevelJabatanPage() {
             Level dipakai untuk mengelompokkan jabatan, misalnya Direktur,
             Manajer, Supervisor, dan Staf. Buat level pertama Anda.
           </p>
-          <button
-            onClick={() => setBuat(true)}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
-            <Plus size={18} />
-            <span>Buat Level Pertama</span>
-          </button>
+          {izin.insert ? (
+            <button
+              onClick={() => setBuat(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600">
+              <Plus size={18} />
+              <span>Buat Level Pertama</span>
+            </button>
+          ) : izin.siap ? (
+            <p className="mt-4 text-sm text-gray-500">
+              Anda tidak punya izin menambah level. Hubungi admin untuk membuatnya.
+            </p>
+          ) : null}
         </div>
       )}
 

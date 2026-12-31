@@ -41,7 +41,7 @@ class ModuleService
             ->get();
     }
 
-    public function getModuleMenusBySlug(string $slug, $user): array
+    public function getModuleMenusBySlug(string $slug, $user, string $platform = 'web'): array
     {
         $module = MasterModule::where('url_module', '/dashboard/' . $slug)
             ->where('status_module', 'AKTIF')
@@ -64,11 +64,13 @@ class ModuleService
             }
         }
 
+        // Grup (tanpa URL) selalu dimuat; ia hanya tampil bila punya anak yang tampil di platform ini
         $all = MasterMenu::where('kd_module', $module->kd_module)
             ->where('status_akses', 'AKTIF')
+            ->where(fn($q) => $q->whereNull('url_menu')->orWhereIn('platform', [strtoupper($platform), 'KEDUANYA']))
             ->orderBy('urutan')
             ->orderBy('nama_menu')
-            ->get(['kd_menu', 'parent_menu', 'nama_menu', 'icon_menu', 'url_menu', 'urutan'])
+            ->get(['kd_menu', 'parent_menu', 'nama_menu', 'icon_menu', 'url_menu', 'urutan', 'platform'])
             ->keyBy('kd_menu');
 
         $full       = ['lihat' => true, 'insert' => true, 'edit' => true, 'hapus' => true, 'export' => true];
@@ -107,6 +109,18 @@ class ModuleService
             }
         }
 
+        // Buang grup yang semua anaknya tersembunyi (berlaku juga untuk super admin)
+        do {
+            $berubah = false;
+
+            foreach (array_keys($visibleIds) as $kd) {
+                if ($all[$kd]->url_menu === null && !$all->contains(fn($m) => $m->parent_menu === $kd && isset($visibleIds[$m->kd_menu]))) {
+                    unset($visibleIds[$kd]);
+                    $berubah = true;
+                }
+            }
+        } while ($berubah);
+
         $menus = $all
             ->filter(fn($m, $kd) => isset($visibleIds[$kd]))
             ->map(function ($m, $kd) use ($izinMap) {
@@ -130,9 +144,24 @@ class ModuleService
      * sama dengan rute statis aplikasi.
      */
     private const SLUG_DILARANG = [
-        'dashboard', 'login', 'register', 'ganti-password', 'provinsi', 'kota', 'kecamatan',
-        'kelurahan', 'akses', 'import-data', 'keamanan', 'menus', 'modules', 'users', 'api',
-        'storage', 'sanctum', 'favicon.ico',
+        'dashboard',
+        'login',
+        'register',
+        'ganti-password',
+        'provinsi',
+        'kota',
+        'kecamatan',
+        'kelurahan',
+        'akses',
+        'import-data',
+        'keamanan',
+        'menus',
+        'modules',
+        'users',
+        'api',
+        'storage',
+        'sanctum',
+        'favicon.ico',
     ];
 
     private function slugDilarang(?string $urlModule): bool
