@@ -35,6 +35,7 @@ use App\Http\Controllers\API\DraftKaryawanController;
 use App\Http\Controllers\API\ImportKaryawanController;
 use App\Http\Controllers\API\DashboardHrdController;
 use App\Http\Controllers\API\BerkasKaryawanController;
+use App\Http\Controllers\API\KaryawanKoreksiController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -312,6 +313,11 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
             Route::put("/$bagian/{kdBaris}", [KaryawanRincianController::class, 'update'])->defaults('bagian', $bagian)->middleware('izin:karyawan,edit,hrd')->where('kdBaris', $kd);
             Route::post("/$bagian/{kdBaris}/nonaktifkan", [KaryawanRincianController::class, 'nonaktifkan'])->defaults('bagian', $bagian)->middleware('izin:karyawan,hapus,hrd')->where('kdBaris', $kd);
         }
+
+        Route::post('/kontrak/{kdKontrak}/koreksi', [KaryawanKoreksiController::class, 'kontrak'])->middleware('izin:karyawan,edit,hrd')->where('kdKontrak', $kd);
+        Route::post('/penempatan/{kdPenempatan}/koreksi', [KaryawanKoreksiController::class, 'penempatan'])->middleware('izin:karyawan,edit,hrd')->where('kdPenempatan', $kd);
+        Route::post('/atasan/{kdAtasan}/koreksi', [KaryawanKoreksiController::class, 'atasan'])->middleware('izin:karyawan,edit,hrd')->where('kdAtasan', $kd);
+        Route::post('/status-kerja/{kdStatus}/koreksi', [KaryawanKoreksiController::class, 'statusKerja'])->middleware('izin:karyawan,edit,hrd')->where('kdStatus', $kd);
     });
 
     Route::prefix('karyawan-draft')->group(function () {

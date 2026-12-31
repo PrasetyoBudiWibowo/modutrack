@@ -32,10 +32,11 @@ class KaryawanService
             ['nomor_induk', 'nama_lengkap', 'nama_panggilan', 'keterangan'],
         );
 
-        if (array_key_exists('no_hp', $d)) {
-            $hp = preg_replace('/[^0-9+]/', '', (string) $d['no_hp']);
-            $d['no_hp'] = $hp === '' ? null : $hp;
-        }
+        $asli = trim((string) $d['no_hp']);
+        $this->pastikan(!preg_match('/\p{L}/u', $asli), 'Nomor HP hanya boleh berisi angka');
+        $hp = preg_replace('/[^0-9+]/', '', $asli);
+        $this->pastikan($asli === '' || $hp !== '', 'Nomor HP tidak valid');
+        $d['no_hp'] = $hp === '' ? null : $hp;
 
         return $this->bersihkanProfilIdentitas($d);
     }

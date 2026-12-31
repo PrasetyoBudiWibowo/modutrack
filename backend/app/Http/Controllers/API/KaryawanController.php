@@ -60,6 +60,8 @@ class KaryawanController extends Controller
             'email_pribadi.email'   => 'Format email tidak valid',
             'jenis_kelamin.in'      => 'Jenis kelamin harus L atau P',
             'golongan_darah.in'     => 'Golongan darah harus A, B, AB, atau O',
+            'nama_lengkap.string' => 'Nama lengkap tidak boleh kosong',
+            'nomor_induk.string'  => 'Nomor induk tidak boleh kosong',
         ];
     }
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { toast } from "sonner";
-import { Ban, BadgeCheck, CalendarX2, FileUp, Plus, RefreshCcw } from "lucide-react";
+import { Ban, BadgeCheck, CalendarX2, FileUp, Pencil, Plus, RefreshCcw } from "lucide-react";
 import {
   getRiwayatKontrak,
   getRiwayatStatusKerja,
@@ -30,6 +30,7 @@ import {
 import DialogKontrak, { type ModeKontrak } from "./DialogKontrak";
 import DialogAkhiriKontrak from "./DialogAkhiriKontrak";
 import DialogDokumenKontrak from "./DialogDokumenKontrak";
+import DialogKoreksiPeriode from "./DialogKoreksiPeriode";
 import { judulDokumenKontrak, type DokumenTertunda } from "./komponenKontrak";
 
 const periode = (mulai: string | null, selesai: string | null) =>
@@ -47,7 +48,9 @@ const bisaDiperpanjang = (k: KontrakBaris) => terbuka(k) && k.tgl_selesai !== nu
 
 type Dialog =
   | { jenis: "kontrak"; mode: ModeKontrak; kontrakLama?: KontrakBaris }
-  | { jenis: "akhiri"; kontrak: KontrakBaris };
+  | { jenis: "akhiri"; kontrak: KontrakBaris }
+  | { jenis: "koreksi"; kontrak: KontrakBaris }
+  | { jenis: "koreksiStatus"; baris: StatusKerjaBaris };
 
 type Props = {
   kd: string;
@@ -306,6 +309,14 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                           )}
                           <button
                             type="button"
+                            className={tombolBiasa}
+                            title="Perbaiki tanggal mulai atau selesai yang salah input"
+                            onClick={() => setDialog({ jenis: "koreksi", kontrak: k })}
+                          >
+                            <Pencil size={12} /> Koreksi
+                          </button>
+                          <button
+                            type="button"
                             className={tombolBahaya}
                             onClick={() => void batalkan(k)}
                           >
@@ -363,6 +374,16 @@ export default function TabKontrak({ kd, onUbah }: Props) {
                 </div>
                 <div className="flex items-center gap-2">
                   <BadgePeriode status={s.status_tampil} />
+                  {s.dibatalkan === "TIDAK" && s.status_kerja !== "KELUAR" && (
+                    <button
+                      type="button"
+                      className={tombolBiasa}
+                      title="Perbaiki tanggal mulai atau selesai yang salah input"
+                      onClick={() => setDialog({ jenis: "koreksiStatus", baris: s })}
+                    >
+                      <Pencil size={12} /> Koreksi
+                    </button>
+                  )}
                   {statusTerbaru?.kd_status_kerja === s.kd_status_kerja && (
                     <button
                       type="button"
@@ -393,6 +414,43 @@ export default function TabKontrak({ kd, onUbah }: Props) {
       {dialog?.jenis === "akhiri" && (
         <DialogAkhiriKontrak
           kontrak={dialog.kontrak}
+          onTutup={() => setDialog(null)}
+          onSelesai={selesaiSemua}
+        />
+      )}
+
+      {dialog?.jenis === "koreksi" && (
+        <DialogKoreksiPeriode
+          jenis="kontrak"
+          kd={dialog.kontrak.kd_kontrak}
+          judul="Koreksi periode kontrak"
+          ringkasan={`${dialog.kontrak.jenis?.nama ?? "-"}${
+            dialog.kontrak.nomor_kontrak ? ` · ${dialog.kontrak.nomor_kontrak}` : ""
+          }`}
+          rincian={dialog.kontrak.perusahaan?.nama ?? "-"}
+          mulai={dialog.kontrak.tgl_mulai ?? dialog.kontrak.tgl_efektif}
+          selesai={dialog.kontrak.tgl_selesai}
+          selesaiWajib={dialog.kontrak.jenis?.wajib_tanggal !== "TIDAK"}
+          selesaiTerkunci={dialog.kontrak.tgl_mulai === null}
+          catatan={
+            dialog.kontrak.tgl_mulai === null
+              ? "Untuk karyawan tetap hanya tanggal mulai (tanggal efektif) yang dapat dikoreksi. Untuk menutup kontrak gunakan Akhiri."
+              : undefined
+          }
+          onTutup={() => setDialog(null)}
+          onSelesai={selesaiSemua}
+        />
+      )}
+
+      {dialog?.jenis === "koreksiStatus" && (
+        <DialogKoreksiPeriode
+          jenis="status-kerja"
+          kd={dialog.baris.kd_status_kerja}
+          judul="Koreksi periode status kerja"
+          ringkasan={STATUS_KERJA[dialog.baris.status_kerja].label}
+          rincian="Status kerja"
+          mulai={dialog.baris.tgl_mulai}
+          selesai={dialog.baris.tgl_selesai}
           onTutup={() => setDialog(null)}
           onSelesai={selesaiSemua}
         />

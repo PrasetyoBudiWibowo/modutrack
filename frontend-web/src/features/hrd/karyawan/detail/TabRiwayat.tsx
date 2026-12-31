@@ -34,9 +34,12 @@ const BAGIAN: { nilai: BagianRiwayat | ""; label: string }[] = [
 
 const BAGIAN_RAHASIA: BagianRiwayat[] = ["IDENTITAS", "REKENING"];
 
+const RE_TANGGAL_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
 const teksNilai = (v: unknown): string => {
   if (v === null || v === undefined || v === "") return "-";
   if (typeof v === "object") return JSON.stringify(v);
+  if (typeof v === "string" && RE_TANGGAL_ISO.test(v)) return formatTanggal(v);
   return String(v);
 };
 

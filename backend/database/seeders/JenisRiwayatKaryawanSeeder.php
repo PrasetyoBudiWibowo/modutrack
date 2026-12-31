@@ -26,6 +26,10 @@ class JenisRiwayatKaryawanSeeder extends ReferensiKaryawanSeederDasar
         ['kd' => 'JRK-SISTEM-0019', 'kode' => 'DIBATALKAN',            'nama' => 'Data dibatalkan',          'keterangan' => 'Baris riwayat dibatalkan karena salah input'],
         ['kd' => 'JRK-SISTEM-0020', 'kode' => 'AKUN_DIBUAT',           'nama' => 'Akun login dibuat',        'keterangan' => 'Akun user dihubungkan ke karyawan'],
         ['kd' => 'JRK-SISTEM-0021', 'kode' => 'AKUN_DIPUTUS',          'nama' => 'Akun login diputus',       'keterangan' => 'Hubungan akun user dengan karyawan dilepas'],
+        ['kd' => 'JRK-SISTEM-0022', 'kode' => 'KONTRAK_DIKOREKSI',     'nama' => 'Kontrak dikoreksi',        'keterangan' => 'Tanggal mulai atau selesai kontrak diperbaiki karena salah input'],
+        ['kd' => 'JRK-SISTEM-0023', 'kode' => 'PENEMPATAN_DIKOREKSI',  'nama' => 'Penempatan dikoreksi',     'keterangan' => 'Tanggal mulai atau selesai penempatan diperbaiki karena salah input'],
+        ['kd' => 'JRK-SISTEM-0024', 'kode' => 'ATASAN_DIKOREKSI',      'nama' => 'Atasan dikoreksi',         'keterangan' => 'Tanggal mulai atau selesai data atasan diperbaiki karena salah input'],
+        ['kd' => 'JRK-SISTEM-0025', 'kode' => 'STATUS_KERJA_DIKOREKSI', 'nama' => 'Status kerja dikoreksi',  'keterangan' => 'Tanggal mulai atau selesai status kerja diperbaiki karena salah input'],
     ];
 
     public function run(): void

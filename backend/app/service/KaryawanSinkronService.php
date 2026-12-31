@@ -36,7 +36,7 @@ class KaryawanSinkronService
 
         $karyawan->update([
             'kd_jenis_kontrak'        => $kontrak?->kd_jenis_kontrak,
-            'tgl_mulai_kontrak'       => $kontrak?->tgl_mulai,
+            'tgl_mulai_kontrak'       => $kontrak ? ($kontrak->tgl_mulai ?? $kontrak->tgl_efektif) : null,
             'tgl_akhir_kontrak'       => $kontrak?->tgl_selesai,
             'kd_kontrak_terbaru'      => $kontrak?->kd_kontrak,
 

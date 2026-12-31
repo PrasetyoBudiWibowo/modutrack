@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { Pencil } from "lucide-react";
 import { getRiwayatAtasan, getRiwayatPenempatan } from "@/service/hrd/karyawanDetailService";
 import type { AtasanBaris } from "@/service/hrd/karyawanDetailService";
 import { batalkanAtasan, tutupAtasan } from "@/service/hrd/karyawanAtasanService";
@@ -31,6 +32,7 @@ import DialogPenempatan from "./DialogPenempatan";
 import DialogSkPenempatan from "./DialogSkPenempatan";
 import DialogAkhiriPeriode from "./DialogAkhiriPeriode";
 import DialogAtasan from "./DialogAtasan";
+import DialogKoreksiPeriode from "./DialogKoreksiPeriode";
 
 const periode = (mulai: string, selesai: string | null) =>
   `${formatTanggal(mulai)} - ${selesai ? formatTanggal(selesai) : "sekarang"}`;
@@ -51,7 +53,9 @@ type Dialog =
   | { jenis: "sk"; tujuan: DokumenPenempatanTertunda }
   | { jenis: "akhiri"; baris: PenempatanLengkap }
   | { jenis: "atasan" }
-  | { jenis: "akhiriAtasan"; baris: AtasanBaris };
+  | { jenis: "akhiriAtasan"; baris: AtasanBaris }
+  | { jenis: "koreksi"; baris: PenempatanLengkap }
+  | { jenis: "koreksiAtasan"; baris: AtasanBaris };
 
 type Props = { kd: string; onUbah?: () => void };
 
@@ -265,6 +269,15 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                                 Akhiri
                               </button>
                             )}
+                            <button
+                              type="button"
+                              className={tombolKecil}
+                              title="Perbaiki tanggal mulai atau selesai yang salah input"
+                              onClick={() => setDialog({ jenis: "koreksi", baris: p })}
+                            >
+                              <Pencil size={11} className="mr-1 inline" />
+                              Koreksi
+                            </button>
                             {!p.kembali_otomatis && (
                               <button
                                 type="button"
@@ -340,6 +353,15 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
                         )}
                         <button
                           type="button"
+                          className={tombolKecil}
+                          title="Perbaiki tanggal mulai atau selesai yang salah input"
+                          onClick={() => setDialog({ jenis: "koreksiAtasan", baris: a })}
+                        >
+                          <Pencil size={11} className="mr-1 inline" />
+                          Koreksi
+                        </button>
+                        <button
+                          type="button"
                           className={tombolKecilMerah}
                           onClick={() => batalkanAts(a)}
                         >
@@ -400,6 +422,34 @@ export default function TabPenempatan({ kd, onUbah }: Props) {
 
       {dialog?.jenis === "atasan" && (
         <DialogAtasan kd={kd} onTutup={() => setDialog(null)} onSelesai={selesai} />
+      )}
+
+      {dialog?.jenis === "koreksi" && (
+        <DialogKoreksiPeriode
+          jenis="penempatan"
+          kd={dialog.baris.kd_penempatan}
+          judul="Koreksi periode penempatan"
+          ringkasan={dialog.baris.jabatan?.nama_jabatan ?? dialog.baris.perusahaan?.nama ?? "-"}
+          rincian={dialog.baris.sifat === "UTAMA" ? "Penempatan utama" : "Penempatan tambahan"}
+          mulai={dialog.baris.tgl_mulai}
+          selesai={dialog.baris.tgl_selesai}
+          onTutup={() => setDialog(null)}
+          onSelesai={selesai}
+        />
+      )}
+
+      {dialog?.jenis === "koreksiAtasan" && (
+        <DialogKoreksiPeriode
+          jenis="atasan"
+          kd={dialog.baris.kd_karyawan_atasan}
+          judul="Koreksi periode atasan"
+          ringkasan={dialog.baris.atasan?.nama_lengkap ?? "-"}
+          rincian="Atasan langsung"
+          mulai={dialog.baris.tgl_mulai}
+          selesai={dialog.baris.tgl_selesai}
+          onTutup={() => setDialog(null)}
+          onSelesai={selesai}
+        />
       )}
 
       {dialog?.jenis === "akhiriAtasan" && (
