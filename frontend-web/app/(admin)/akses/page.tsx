@@ -198,7 +198,10 @@ export default function AksesPage() {
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         {/* DAFTAR USER */}
-        <div className="h-fit overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div
+          className="h-fit overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm
+            lg:sticky lg:top-[84px] lg:self-start"
+        >
           <div className="border-b border-gray-200 p-4">
             <div className="relative">
               <Search
@@ -216,7 +219,7 @@ export default function AksesPage() {
             </div>
           </div>
 
-          <div className="max-h-[560px] overflow-y-auto">
+          <div className="max-h-[560px] overflow-y-auto lg:max-h-[calc(100vh-240px)]">
             {loadingUsers ? (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500">
                 <LoaderCircle size={18} className="animate-spin" />

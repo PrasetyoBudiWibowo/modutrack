@@ -1,11 +1,45 @@
 import axios from "axios";
+import { API_URL, PLATFORM } from "../config";
+import { ambilTokenMemori } from "./tokenStore";
 
+// Penghubung aplikasi Android ke backend Laravel. Alamat diatur di src/config.ts.
 const api = axios.create({
-  baseURL: "http://10.0.2.2:8000/api",
-  headers: {
-    "X-Platform": "android",
-  },
-  withCredentials: true,
+  baseURL: API_URL,
+  timeout: 20000,
+  headers: { "X-Platform": PLATFORM, Accept: "application/json" },
 });
+
+// Pemroses kejadian global; didaftarkan oleh SessionProvider.
+const penangan = { sesiBerakhir: null, wajibGantiPassword: null };
+
+export function daftarkanPenangan(p) {
+  penangan.sesiBerakhir = p.sesiBerakhir ?? null;
+  penangan.wajibGantiPassword = p.wajibGantiPassword ?? null;
+}
+
+api.interceptors.request.use((config) => {
+  const token = ambilTokenMemori();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const res = error.response;
+    const url = error.config?.url ?? "";
+    if (res) {
+      // Keputusan selalu dari kode HTTP, karena isi "status" di body tidak seragam.
+      if (res.status === 401 && url !== "/login") {
+        penangan.sesiBerakhir?.(res.data?.message);
+      } else if (res.status === 403 && res.data?.code === "WAJIB_GANTI_PASSWORD") {
+        penangan.wajibGantiPassword?.();
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 export default api;
