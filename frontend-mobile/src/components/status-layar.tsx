@@ -1,6 +1,4 @@
-import { Text, View } from 'react-native';
-
-import { Button, ButtonText } from '@/components/ui/button';
+import { Pressable, Text, View } from 'react-native';
 
 // Tampilan tengah layar untuk kosong / galat / tanpa akses.
 export function StatusLayar({
@@ -16,12 +14,18 @@ export function StatusLayar({
 }) {
   return (
     <View className="flex-1 items-center justify-center gap-3 p-8">
-      <Text className="text-center text-xl font-bold text-typography-900">{judul}</Text>
-      {isi ? <Text className="text-center text-typography-600">{isi}</Text> : null}
+      <Text className="text-center text-xl font-bold text-[#0b1220] dark:text-[#f8fafc]">{judul}</Text>
+      {isi ? (
+        <Text className="text-center text-[#4b5565] dark:text-[#a3adbf]">{isi}</Text>
+      ) : null}
       {tombol && onTombol ? (
-        <Button action="primary" variant="outline" onPress={onTombol}>
-          <ButtonText>{tombol}</ButtonText>
-        </Button>
+        <Pressable
+          onPress={onTombol}
+          accessibilityRole="button"
+          className="mt-2 h-12 items-center justify-center rounded-2xl bg-[#2563eb] px-8 active:bg-[#1d55f0]"
+        >
+          <Text className="text-base font-semibold text-white">{tombol}</Text>
+        </Pressable>
       ) : null}
     </View>
   );

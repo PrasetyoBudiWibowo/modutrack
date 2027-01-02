@@ -1,17 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { kodeHttp } from '@/lib/galat';
 import { daftarkanPenangan } from '@/services/api';
-import { cekSesi, login as apiLogin, logout as apiLogout } from '@/services/authService';
-import { hapusToken, muatToken, simpanToken } from '@/services/tokenStore';
-
-export type UserSesi = {
-  user_name: string;
-  level_user_id?: number | string;
-  level_user?: { level_user: string }[];
-  wajib_ganti_password?: boolean;
-  [kunci: string]: unknown;
-};
+import { cekSesi, login as apiLogin, logout as apiLogout } from '@/services/auth/authService';
+import type { UserSesi } from '@/services/auth/authService';
+import { hapusToken, muatToken, simpanToken } from '@/services/auth/tokenStore';
 
 type Status = 'memuat' | 'keluar' | 'masuk';
 
@@ -69,8 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setStatus('masuk');
       } catch (e) {
         if (batal) return;
-        const kode = (e as { response?: { status?: number } })?.response?.status;
-        if (kode === 401) {
+        if (kodeHttp(e) === 401) {
           // penangan 401 sudah membersihkan sesi dan mengisi pesan
           return;
         }

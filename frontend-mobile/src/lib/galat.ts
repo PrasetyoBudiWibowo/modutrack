@@ -8,6 +8,10 @@ type GalatAxios = {
   };
 };
 
+export function kodeHttp(error: unknown): number | undefined {
+  return (error as GalatAxios)?.response?.status;
+}
+
 export function pesanGalat(error: unknown): string {
   const e = (error ?? {}) as GalatAxios;
   const res = e.response;

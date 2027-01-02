@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { SessionProvider, useSession } from '@/context/session';
+import { TemaProvider, useTema } from '@/context/tema';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,13 +38,22 @@ function Navigasi() {
   );
 }
 
-export default function RootLayout() {
+function Tampilan() {
+  const { gelap } = useTema();
   return (
-    <GluestackUIProvider mode="light">
-      <StatusBar style="dark" />
+    <GluestackUIProvider mode={gelap ? 'dark' : 'light'}>
+      <StatusBar style={gelap ? 'light' : 'dark'} />
       <SessionProvider>
         <Navigasi />
       </SessionProvider>
     </GluestackUIProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <TemaProvider>
+      <Tampilan />
+    </TemaProvider>
   );
 }
