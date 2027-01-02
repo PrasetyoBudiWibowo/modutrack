@@ -81,12 +81,24 @@ class KaryawanQueryService
         $hal     = $q->orderBy('k.nama_lengkap')->orderBy('k.kd_karyawan')
             ->paginate($perPage, ['*'], 'page', max((int) ($f['page'] ?? 1), 1));
 
-        // foto kecil untuk avatar: satu query untuk seluruh halaman, bukan satu per baris
-        $items = $hal->items();
-        $foto  = $this->berkas->fotoKecilBanyak(array_map(fn($r) => $r->kd_karyawan, $items));
+        $items      = $hal->items();
+        $kdKaryawan = array_map(fn($r) => $r->kd_karyawan, $items);
+        $foto       = $this->berkas->fotoKecilBanyak($kdKaryawan);
+
+        // foto akun (img_user) didahulukan; bila tidak ada, dipakai foto berkas karyawan
+        $fotoAkun = DB::table('master_karyawan as k')
+            ->join('tbl_user as u', 'u.kd_user', '=', 'k.kd_user')
+            ->whereIn('k.kd_karyawan', $kdKaryawan)
+            ->whereNotNull('u.img_user')
+            ->whereNotNull('u.format_img_user')
+            ->get(['k.kd_karyawan', 'u.img_user', 'u.format_img_user'])
+            ->mapWithKeys(fn($r) => [
+                $r->kd_karyawan => asset('storage/user-photos/' . $r->img_user . '.' . $r->format_img_user),
+            ])
+            ->all();
 
         foreach ($items as $r) {
-            $r->foto_url = $foto[$r->kd_karyawan] ?? null;
+            $r->foto_url = $fotoAkun[$r->kd_karyawan] ?? $foto[$r->kd_karyawan] ?? null;
         }
 
         return [

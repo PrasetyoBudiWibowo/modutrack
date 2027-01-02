@@ -25,7 +25,6 @@ import {
   sisaHari,
   type UserState,
 } from "@/src/lib/userStatus";
-import UserAvatar from "@/src/components/ui/common/UserAvatar";
 import AvatarKaryawan from "@/src/features/hrd/karyawan/AvatarKaryawan";
 import { bukaBuktiUser } from "@/service/user/userBaruService";
 import { getErrorMessage } from "@/src/lib/errorMessage";
@@ -92,21 +91,7 @@ export const userColumns = ({
 
       return (
         <div className="flex items-center gap-3">
-          {u.asal_akun === "KARYAWAN" ? (
-            // Akun dari karyawan memakai foto karyawan; bila belum ada, gambar default
-            <AvatarKaryawan url={u.foto_karyawan_url} nama={u.user_name} ukuran={32} />
-          ) : (
-            <div
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden
-                rounded-full bg-gray-100 text-xs font-semibold text-gray-500"
-            >
-              {u.foto_url ? (
-                <UserAvatar name={u.user_name} src={u.foto_url} className="h-8 w-8 text-xs" />
-              ) : (
-                u.user_name.charAt(0)
-              )}
-            </div>
-          )}
+          <AvatarKaryawan url={u.foto_url ?? u.foto_karyawan_url} nama={u.user_name} ukuran={32} />
           <span className="font-medium">
             {u.user_name}
             {u.is_self && <span className="ml-2 text-xs font-normal text-gray-400">(Anda)</span>}

@@ -1,5 +1,9 @@
 import {
+  BookOpen,
+  Briefcase,
+  Building2,
   CalendarDays,
+  ChartColumn,
   Clock,
   FileText,
   Folder,
@@ -9,9 +13,12 @@ import {
   LayoutGrid,
   Layers,
   Network,
+  Menu,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Truck,
+  User,
   UserCog,
   Users,
 } from 'lucide-react-native';
@@ -35,6 +42,17 @@ const DAFTAR: Record<string, ComponentType<PropsIkon>> = {
   folder: Folder,
   home: House,
   house: House,
+  truck: Truck,
+  book: BookOpen,
+  bookopen: BookOpen,
+  chartcolumn: ChartColumn,
+  chartnoaxescolumn: ChartColumn,
+  barchart: ChartColumn,
+  barchart3: ChartColumn,
+  building2: Building2,
+  briefcase: Briefcase,
+  menu: Menu,
+  user: User,
 };
 
 // Ikon dari server bernama gaya Lucide (kadang huruf kecil): dicari tanpa peka huruf besar/kecil.

@@ -38,6 +38,7 @@ use App\Http\Controllers\API\BerkasKaryawanController;
 use App\Http\Controllers\API\KaryawanKoreksiController;
 use App\Http\Controllers\API\UserPermintaanController;
 use App\Http\Controllers\API\AksesPlatformController;
+use App\Http\Controllers\API\ProfilSayaController;
 
 // Route::get('/tes', function () {
 //     return 'API works';
@@ -67,6 +68,8 @@ Route::middleware(['auth:sanctum', 'session.active'])->group(function () {
     });
 
     Route::get('/me/modules', [AksesController::class, 'myModules']);
+    Route::get('/me/profil', [ProfilSayaController::class, 'profil']);
+    Route::get('/me/foto', [ProfilSayaController::class, 'foto']);
     Route::get('/module-menu/{slug}', [ModuleController::class, 'getModuleMenus'])
         ->where('slug', '[A-Za-z0-9_-]+');
 
